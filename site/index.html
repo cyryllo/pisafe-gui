@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PiSafe GUI</title>
+  <meta name="description" content="PiSafe GUI — a simple Linux app to flash ISO/IMG disk images to SD cards and USB drives and back them up, with checksums and versioned backups.">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="alternate" hreflang="pl" href="pl/">
+  <link rel="alternate" hreflang="en" href="./">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/icon.png" alt="" width="32" height="32">PiSafe GUI</a>
+    <nav class="nav" aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="guide.html">User guide</a>
+      <a href="https://github.com/cyryllo/pisafe-gui">GitHub</a>
+      <a class="lang-switch" href="pl/" hreflang="pl" lang="pl">Polski</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <img class="logo" src="assets/icon.png" alt="PiSafe GUI icon" width="96" height="96">
+      <h1>PiSafe GUI</h1>
+      <p class="tagline">Flash and back up disk images on Linux — ISO and IMG files, SD cards, USB flash drives and other removable disks. No terminal needed.</p>
+      <div class="buttons">
+        <a class="btn btn-primary" href="https://github.com/cyryllo/pisafe-gui/releases/latest">⬇ Download .deb</a>
+        <a class="btn btn-ghost" href="guide.html">📖 User guide</a>
+      </div>
+      <p class="version-note">Latest version: __VERSION__ · Debian, Ubuntu, Raspberry Pi OS, Linux Mint · GPLv3</p>
+      <div class="screenshot">
+        <img src="assets/screenshot.png" alt="PiSafe GUI main window with the Flash tab open" width="1028" height="970">
+      </div>
+    </div>
+  </section>
+
+  <section class="block alt">
+    <div class="wrap">
+      <h2>Not just for the Raspberry Pi</h2>
+      <p class="lead">PiSafe GUI is a graphical front end for the <a href="https://github.com/RichardMidnight/pi-safe">pisafe</a> imaging tool. It started with Raspberry Pi SD cards, but it works with any disk image and any removable drive.</p>
+      <div class="uses">
+        <div class="use"><strong>Bootable USB sticks</strong><span>Write a Linux installation <code>.iso</code> to a pendrive.</span></div>
+        <div class="use"><strong>SD card images</strong><span>Flash Raspberry Pi OS or any other <code>.img</code>, compressed or not.</span></div>
+        <div class="use"><strong>Drive backups</strong><span>Clone an SD card or USB drive to an image file and restore it later.</span></div>
+        <div class="use"><strong>Many cards at once</strong><span>Write the same image to up to 8 drives in parallel.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="features">
+    <div class="wrap">
+      <h2>Features</h2>
+      <div class="grid">
+        <div class="card"><span class="icon">⚡</span><h3>Flash images</h3><p>Write <code>.iso</code>, <code>.img</code>, <code>.zip</code>, <code>.xz</code>, <code>.gz</code> and <code>.zst</code> images to an SD card or USB drive in one click.</p></div>
+        <div class="card"><span class="icon">💾</span><h3>Back up drives</h3><p>Save an SD card or USB drive to an image file, with your choice of compression.</p></div>
+        <div class="card"><span class="icon">📀</span><h3>Multiple disks</h3><p>Flash up to 8 drives in parallel, with a progress bar for each one and a summary at the end.</p></div>
+        <div class="card"><span class="icon">✅</span><h3>Verify the write</h3><p>Compare the SHA256 of the image with what was actually written to the disk.</p></div>
+        <div class="card"><span class="icon">🔎</span><h3>Check images</h3><p>Check an image before flashing, using a stored checksum, a <code>.sha256</code>/<code>.md5</code> file, or one you paste from the download page.</p></div>
+        <div class="card"><span class="icon">🗂️</span><h3>Versioned backups</h3><p>Group backups into projects and label versions. Each backup gets its SHA256 stored, and you can see how much disk space each project uses.</p></div>
+        <div class="card"><span class="icon">🧹</span><h3>Clean up old versions</h3><p>Keep only the newest N versions, or delete versions older than a number of days, with or without their files.</p></div>
+        <div class="card"><span class="icon">🛡️</span><h3>System disk protection</h3><p>Only USB and SD drives are offered. Disks with your running system are hidden, so you can't overwrite them by mistake.</p></div>
+        <div class="card"><span class="icon">🔧</span><h3>Quick format</h3><p>Format a USB or SD drive as FAT32, exFAT, NTFS or ext4.</p></div>
+        <div class="card"><span class="icon">🔐</span><h3>No terminal</h3><p>Admin rights are requested through the system's own password dialog (PolicyKit).</p></div>
+        <div class="card"><span class="icon">📜</span><h3>Live logs</h3><p>See the full output of every operation as it runs.</p></div>
+        <div class="card"><span class="icon">🌐</span><h3>6 languages</h3><p>English, Polish, Spanish, Portuguese, Italian and German.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block alt" id="install">
+    <div class="wrap">
+      <h2>Install</h2>
+      <div class="two-col">
+        <div>
+          <h3>Debian packages (recommended)</h3>
+          <p>Download <code>pisafe_…_all.deb</code> and <code>pisafe-gui_…_all.deb</code> from the <a href="https://github.com/cyryllo/pisafe-gui/releases/latest">latest release</a>, then install both together:</p>
+<pre><code>sudo apt install ./pisafe_*_all.deb ./pisafe-gui_*_all.deb</code></pre>
+          <p>Launch <strong>PiSafe GUI</strong> from the application menu (Utilities / Accessories) or run <code>pisafe-gui</code>.</p>
+        </div>
+        <div>
+          <h3>From source</h3>
+<pre><code>git clone https://github.com/cyryllo/pisafe-gui.git
+cd pisafe-gui
+bash install.sh</code></pre>
+          <p>You can also build the packages yourself with <code>packaging/build-deb.sh</code>.</p>
+        </div>
+      </div>
+      <p>Step-by-step instructions are in the <a href="guide.html#install">user guide</a>.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>Languages</h2>
+      <ul class="flags">
+        <li>🇬🇧 English</li><li>🇵🇱 Polski</li><li>🇪🇸 Español</li><li>🇵🇹 Português</li><li>🇮🇹 Italiano</li><li>🇩🇪 Deutsch</li>
+      </ul>
+      <p style="margin-top:16px">Want your language added? Translations are plain text in <a href="https://github.com/cyryllo/pisafe-gui/blob/main/translations.py"><code>translations.py</code></a>, and pull requests are welcome.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>PiSafe GUI · <a href="https://github.com/cyryllo/pisafe-gui/blob/main/LICENSE">GPLv3</a> · built on <a href="https://github.com/RichardMidnight/pi-safe">pisafe</a> by RichardMidnight and <a href="https://github.com/Drewsif/PiShrink">PiShrink</a></span>
+    <span><a href="https://github.com/cyryllo/pisafe-gui/issues">Report an issue</a> · <a href="pl/" hreflang="pl">Wersja polska</a></span>
+  </div>
+</footer>
+</body>
+</html>

@@ -9,7 +9,8 @@
 # instead, set PISAFE_SRC=/path/to/pisafe and/or PISHRINK_SRC=/path/to/pishrink.sh
 # (and optionally PISAFE_ICON_SRC=/path/to/pisafe_icon.png).
 #
-# Maintainer field: DEBFULLNAME/DEBEMAIL, falling back to git config.
+# Maintainer field: DEBFULLNAME/DEBEMAIL, falling back to git config and then
+# to the author of the current commit (e.g. on CI runners).
 set -euo pipefail
 umask 022
 
@@ -23,8 +24,15 @@ PISAFE_URL="https://raw.githubusercontent.com/RichardMidnight/pi-safe/main/pisaf
 PISAFE_ICON_URL="https://raw.githubusercontent.com/RichardMidnight/pi-safe/main/pisafe_icon.png"
 PISHRINK_URL="https://raw.githubusercontent.com/Drewsif/PiShrink/master/pishrink.sh"
 
-NAME="${DEBFULLNAME:-$(git -C "$REPO_DIR" config user.name 2>/dev/null || echo "PiSafe GUI")}"
-EMAIL="${DEBEMAIL:-$(git -C "$REPO_DIR" config user.email 2>/dev/null || echo "noreply@localhost")}"
+git_value() {  # git_value <config key> <log format>
+    git -C "$REPO_DIR" config "$1" 2>/dev/null \
+        || git -C "$REPO_DIR" log -1 --format="$2" 2>/dev/null \
+        || true
+}
+NAME="${DEBFULLNAME:-$(git_value user.name %an)}"
+EMAIL="${DEBEMAIL:-$(git_value user.email %ae)}"
+NAME="${NAME:-PiSafe GUI}"
+EMAIL="${EMAIL:-noreply@localhost}"
 MAINTAINER="$NAME <$EMAIL>"
 
 for tool in dpkg-deb install sed; do

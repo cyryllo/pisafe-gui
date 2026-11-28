@@ -114,6 +114,22 @@ def list_images(project_id):
         ]
 
 
+def project_usage(project_id):
+    """Disk usage of a project's images, from the files actually on disk.
+
+    Returns {"total_bytes", "count", "missing"}; files that no longer exist
+    are counted in "missing" and not in the total.
+    """
+    total, missing = 0, 0
+    images = list_images(project_id)
+    for img in images:
+        try:
+            total += os.path.getsize(img["file_path"])
+        except OSError:
+            missing += 1
+    return {"total_bytes": total, "count": len(images), "missing": missing}
+
+
 def get_image(image_id):
     with _connect() as conn:
         row = conn.execute(

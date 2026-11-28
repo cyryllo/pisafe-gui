@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PiSafe GUI</title>
+  <meta name="description" content="PiSafe GUI — prosta aplikacja dla Linuksa do wgrywania obrazów ISO/IMG na karty SD i pendrive'y oraz robienia ich kopii zapasowych, z sumami kontrolnymi i wersjonowaniem backupów.">
+  <link rel="icon" type="image/png" href="../assets/icon.png">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="alternate" hreflang="en" href="../">
+  <link rel="alternate" hreflang="pl" href="./">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="../assets/icon.png" alt="" width="32" height="32">PiSafe GUI</a>
+    <nav class="nav" aria-label="Menu główne">
+      <a href="#funkcje">Funkcje</a>
+      <a href="#instalacja">Instalacja</a>
+      <a href="guide.html">Instrukcja</a>
+      <a href="https://github.com/cyryllo/pisafe-gui">GitHub</a>
+      <a class="lang-switch" href="../" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <img class="logo" src="../assets/icon.png" alt="Ikona PiSafe GUI" width="96" height="96">
+      <h1>PiSafe GUI</h1>
+      <p class="tagline">Wgrywanie i backup obrazów dysków w Linuksie — pliki ISO i IMG, karty SD, pendrive'y i inne dyski wymienne. Bez terminala.</p>
+      <div class="buttons">
+        <a class="btn btn-primary" href="https://github.com/cyryllo/pisafe-gui/releases/latest">⬇ Pobierz .deb</a>
+        <a class="btn btn-ghost" href="guide.html">📖 Instrukcja</a>
+      </div>
+      <p class="version-note">Najnowsza wersja: __VERSION__ · Debian, Ubuntu, Raspberry Pi OS, Linux Mint · GPLv3</p>
+      <div class="screenshot">
+        <img src="../assets/screenshot.png" alt="Główne okno PiSafe GUI z otwartą zakładką Flash" width="1028" height="970">
+      </div>
+    </div>
+  </section>
+
+  <section class="block alt">
+    <div class="wrap">
+      <h2>Nie tylko dla Raspberry Pi</h2>
+      <p class="lead">PiSafe GUI to graficzna nakładka na narzędzie <a href="https://github.com/RichardMidnight/pi-safe">pisafe</a>. Powstała z myślą o kartach SD do Raspberry Pi, ale działa z dowolnym obrazem dysku i dowolnym dyskiem wymiennym.</p>
+      <div class="uses">
+        <div class="use"><strong>Bootowalne pendrive'y</strong><span>Wgraj instalacyjny <code>.iso</code> Linuksa na pendrive'a.</span></div>
+        <div class="use"><strong>Obrazy kart SD</strong><span>Wgraj Raspberry Pi OS albo dowolny <code>.img</code>, skompresowany lub nie.</span></div>
+        <div class="use"><strong>Kopie zapasowe dysków</strong><span>Sklonuj kartę SD albo dysk USB do pliku i przywróć go później.</span></div>
+        <div class="use"><strong>Wiele kart naraz</strong><span>Wgraj ten sam obraz na maksymalnie 8 dysków równolegle.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="funkcje">
+    <div class="wrap">
+      <h2>Funkcje</h2>
+      <div class="grid">
+        <div class="card"><span class="icon">⚡</span><h3>Wgrywanie obrazów</h3><p>Zapisz obraz <code>.iso</code>, <code>.img</code>, <code>.zip</code>, <code>.xz</code>, <code>.gz</code> lub <code>.zst</code> na kartę SD albo dysk USB jednym kliknięciem.</p></div>
+        <div class="card"><span class="icon">💾</span><h3>Backup dysków</h3><p>Zapisz kartę SD albo dysk USB do pliku obrazu z wybraną kompresją.</p></div>
+        <div class="card"><span class="icon">📀</span><h3>Wiele dysków</h3><p>Wgrywaj na maksymalnie 8 dysków równolegle, z paskiem postępu dla każdego i podsumowaniem na koniec.</p></div>
+        <div class="card"><span class="icon">✅</span><h3>Weryfikacja zapisu</h3><p>Porównanie sumy SHA256 obrazu z tym, co faktycznie zapisano na dysku.</p></div>
+        <div class="card"><span class="icon">🔎</span><h3>Sprawdzanie obrazów</h3><p>Sprawdź obraz przed wgraniem: zapisaną sumą, plikiem <code>.sha256</code>/<code>.md5</code> albo sumą wklejoną ze strony pobierania.</p></div>
+        <div class="card"><span class="icon">🗂️</span><h3>Wersje backupów</h3><p>Grupuj backupy w projekty i nadawaj wersjom etykiety. Każdy backup ma zapisaną sumę SHA256, a przy projekcie widać, ile miejsca zajmuje.</p></div>
+        <div class="card"><span class="icon">🧹</span><h3>Czyszczenie starych wersji</h3><p>Zostaw tylko N najnowszych wersji albo usuń starsze niż podana liczba dni, razem z plikami lub bez.</p></div>
+        <div class="card"><span class="icon">🛡️</span><h3>Ochrona dysku systemowego</h3><p>Aplikacja pokazuje tylko dyski USB i SD. Dyski z działającym systemem są ukryte, więc nie nadpiszesz ich przez pomyłkę.</p></div>
+        <div class="card"><span class="icon">🔧</span><h3>Szybkie formatowanie</h3><p>Sformatuj dysk USB lub kartę SD jako FAT32, exFAT, NTFS albo ext4.</p></div>
+        <div class="card"><span class="icon">🔐</span><h3>Bez terminala</h3><p>Uprawnienia administratora są pobierane przez systemowe okno hasła (PolicyKit).</p></div>
+        <div class="card"><span class="icon">📜</span><h3>Logi na żywo</h3><p>Pełny output każdej operacji widoczny w trakcie jej działania.</p></div>
+        <div class="card"><span class="icon">🌐</span><h3>6 języków</h3><p>Angielski, polski, hiszpański, portugalski, włoski i niemiecki.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block alt" id="instalacja">
+    <div class="wrap">
+      <h2>Instalacja</h2>
+      <div class="two-col">
+        <div>
+          <h3>Pakiety Debiana (zalecane)</h3>
+          <p>Pobierz <code>pisafe_…_all.deb</code> i <code>pisafe-gui_…_all.deb</code> z <a href="https://github.com/cyryllo/pisafe-gui/releases/latest">najnowszego wydania</a> i zainstaluj oba naraz:</p>
+<pre><code>sudo apt install ./pisafe_*_all.deb ./pisafe-gui_*_all.deb</code></pre>
+          <p>Uruchom <strong>PiSafe GUI</strong> z menu aplikacji (Narzędzia / Akcesoria) albo poleceniem <code>pisafe-gui</code>.</p>
+        </div>
+        <div>
+          <h3>Ze źródeł</h3>
+<pre><code>git clone https://github.com/cyryllo/pisafe-gui.git
+cd pisafe-gui
+bash install.sh</code></pre>
+          <p>Pakiety możesz też zbudować samodzielnie skryptem <code>packaging/build-deb.sh</code>.</p>
+        </div>
+      </div>
+      <p>Szczegółowy opis krok po kroku znajdziesz w <a href="guide.html#install">instrukcji</a>.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>Języki</h2>
+      <ul class="flags">
+        <li>🇬🇧 English</li><li>🇵🇱 Polski</li><li>🇪🇸 Español</li><li>🇵🇹 Português</li><li>🇮🇹 Italiano</li><li>🇩🇪 Deutsch</li>
+      </ul>
+      <p style="margin-top:16px">Chcesz dodać swój język? Tłumaczenia to zwykły tekst w pliku <a href="https://github.com/cyryllo/pisafe-gui/blob/main/translations.py"><code>translations.py</code></a>, a pull requesty są mile widziane.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>PiSafe GUI · <a href="https://github.com/cyryllo/pisafe-gui/blob/main/LICENSE">GPLv3</a> · na bazie <a href="https://github.com/RichardMidnight/pi-safe">pisafe</a> autorstwa RichardMidnight i <a href="https://github.com/Drewsif/PiShrink">PiShrink</a></span>
+    <span><a href="https://github.com/cyryllo/pisafe-gui/issues">Zgłoś problem</a> · <a href="../" hreflang="en">English version</a></span>
+  </div>
+</footer>
+</body>
+</html>

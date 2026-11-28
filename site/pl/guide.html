@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Instrukcja PiSafe GUI</title>
+  <meta name="description" content="Jak zainstalować i używać PiSafe GUI: wgrywanie obrazów ISO/IMG na karty SD i pendrive'y, backupy, wersje, sumy kontrolne i formatowanie.">
+  <link rel="icon" type="image/png" href="../assets/icon.png">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="alternate" hreflang="en" href="../guide.html">
+  <link rel="alternate" hreflang="pl" href="guide.html">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="../assets/icon.png" alt="" width="32" height="32">PiSafe GUI</a>
+    <nav class="nav" aria-label="Menu główne">
+      <a href="./#funkcje">Funkcje</a>
+      <a href="./#instalacja">Instalacja</a>
+      <a href="guide.html" aria-current="page">Instrukcja</a>
+      <a href="https://github.com/cyryllo/pisafe-gui">GitHub</a>
+      <a class="lang-switch" href="../guide.html" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap guide">
+  <aside class="toc" aria-label="Spis treści">
+    <h2>Spis treści</h2>
+    <ol>
+      <li><a href="#install">1. Instalacja</a></li>
+      <li><a href="#first-start">2. Pierwsze uruchomienie</a></li>
+      <li><a href="#window">3. Okno główne</a></li>
+      <li><a href="#flash">4. Wgrywanie obrazu</a>
+        <ol>
+          <li><a href="#check">Sprawdzanie obrazu</a></li>
+          <li><a href="#verify">Weryfikacja zapisu</a></li>
+          <li><a href="#multi">Kilka dysków naraz</a></li>
+        </ol>
+      </li>
+      <li><a href="#backup">5. Backup dysku</a></li>
+      <li><a href="#versions">6. Projekty i wersje</a>
+        <ol>
+          <li><a href="#flash-version">Wgrywanie zapisanej wersji</a></li>
+          <li><a href="#cleanup">Czyszczenie starych wersji</a></li>
+        </ol>
+      </li>
+      <li><a href="#format">7. Lista dysków i formatowanie</a></li>
+      <li><a href="#safety">8. Które dyski są widoczne</a></li>
+      <li><a href="#faq">9. Rozwiązywanie problemów</a></li>
+      <li><a href="#files">10. Pliki i ustawienia</a></li>
+      <li><a href="#uninstall">11. Odinstalowanie</a></li>
+    </ol>
+  </aside>
+
+  <article class="content">
+    <h1>Instrukcja użytkownika</h1>
+    <p class="lead">Instrukcja dotyczy PiSafe GUI __VERSION__: instalacji, wgrywania obrazów i backupu dysków, przechowywania wersji obrazów i ich sprawdzania.</p>
+
+    <section id="install">
+      <h2>1. Instalacja</h2>
+      <h3>Pakiety Debiana (Debian, Ubuntu, Raspberry Pi OS, Linux Mint)</h3>
+      <ol class="steps">
+        <li>Otwórz <a href="https://github.com/cyryllo/pisafe-gui/releases/latest">najnowsze wydanie</a> i pobierz oba pliki: <code>pisafe_…_all.deb</code> (narzędzie pisafe) oraz <code>pisafe-gui_…_all.deb</code> (ta aplikacja).</li>
+        <li>Otwórz terminal w folderze, do którego je pobrałeś, i zainstaluj je razem:
+<pre><code>sudo apt install ./pisafe_*_all.deb ./pisafe-gui_*_all.deb</code></pre>
+          <code>apt</code> sam doinstaluje resztę potrzebnych rzeczy (PyQt5, <code>pv</code>, PolicyKit, narzędzia do kompresji).</li>
+        <li>Uruchom <strong>PiSafe GUI</strong> z menu aplikacji (Narzędzia / Akcesoria) albo poleceniem <code>pisafe-gui</code>.</li>
+      </ol>
+      <div class="note">
+        <p><code>apt</code> może wyświetlić informację, że pobieranie odbywa się poza piaskownicą jako root, bo plik nie jest dostępny dla użytkownika <code>_apt</code>. To nie jest błąd, instalacja przebiega normalnie. Żeby tego uniknąć, skopiuj pliki do <code>/tmp</code> i instaluj stamtąd.</p>
+      </div>
+      <h3>Ze źródeł</h3>
+<pre><code>git clone https://github.com/cyryllo/pisafe-gui.git
+cd pisafe-gui
+bash install.sh</code></pre>
+      <p><code>install.sh</code> instaluje aplikację tylko dla Twojego użytkownika (w <code>~/.local/share/pisafe-gui</code>), razem z zależnościami i pisafe.</p>
+      <div class="warn">
+        <p><strong>Przechodzisz z <code>install.sh</code> na pakiety?</strong> Najpierw usuń starą kopię, żeby nie przesłaniała wersji z pakietu:</p>
+<pre><code>rm -f ~/.local/share/pisafe-gui/*.py ~/.local/share/applications/pisafe-gui.desktop
+sudo rm -f /usr/local/bin/pisafe /usr/local/bin/pishrink.sh</code></pre>
+        <p>Twoje projekty i wersje (<code>~/.local/share/pisafe-gui/images.db</code>) zostają.</p>
+      </div>
+    </section>
+
+    <section id="first-start">
+      <h2>2. Pierwsze uruchomienie</h2>
+      <ul>
+        <li><strong>Język</strong> wybierzesz z listy <span class="ui">Język:</span> w prawym górnym rogu. Aplikacja uruchomi się ponownie, żeby go zastosować, i zapamięta wybór.</li>
+        <li><strong>Hasło</strong>: zapis na dysk wymaga uprawnień administratora. Gdy uruchamiasz wgrywanie, backup lub formatowanie, system pokazuje swoje okno z prośbą o hasło (PolicyKit). Sama aplikacja nigdy nie działa jako root.</li>
+        <li><strong>Brakujące narzędzia</strong>: jeśli brakuje <code>pisafe</code> albo <code>pkexec</code>, aplikacja powie o tym przy starcie i pokaże polecenie, które je instaluje.</li>
+      </ul>
+    </section>
+
+    <section id="window">
+      <h2>3. Okno główne</h2>
+      <p>Okno ma cztery zakładki, a pod nimi panel logów:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Zakładka</th><th>Do czego służy</th></tr></thead>
+          <tbody>
+            <tr><td><span class="ui">⚡ Flash obrazu → SD</span></td><td>Wgrywanie pliku obrazu na jeden lub kilka dysków.</td></tr>
+            <tr><td><span class="ui">💾 Backup SD → obraz</span></td><td>Kopia dysku do pliku obrazu, opcjonalnie jako wersja projektu.</td></tr>
+            <tr><td><span class="ui">🗂️ Wersje</span></td><td>Przeglądanie projektów i zapisanych obrazów, wgrywanie ich i czyszczenie.</td></tr>
+            <tr><td><span class="ui">📋 Lista dysków</span></td><td>Podgląd wszystkich urządzeń blokowych i formatowanie dysku USB/SD.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Panel <span class="ui">Logi</span> pokazuje pełny output bieżącego zadania i pasek postępu. <span class="ui">■ Zatrzymaj</span> przerywa zadanie. Po zakończeniu przycisk robi się zielony (<span class="ui">✓ Gotowe</span>) albo czerwony (<span class="ui">✗ Błąd</span>). <span class="ui">Wyczyść logi</span> czyści panel.</p>
+      <p>Naraz może działać tylko jedno zadanie. Jeśli spróbujesz uruchomić kolejne, aplikacja poprosi, żeby poczekać albo zatrzymać bieżące.</p>
+    </section>
+
+    <section id="flash">
+      <h2>4. Wgrywanie obrazu</h2>
+      <ol class="steps">
+        <li>Podłącz kartę SD albo pendrive'a.</li>
+        <li>W zakładce <span class="ui">⚡ Flash obrazu → SD</span> kliknij <span class="ui">📂 Przeglądaj</span> i wybierz obraz: <code>.iso</code>, <code>.img</code> albo skompresowany <code>.zip</code>, <code>.xz</code>, <code>.gz</code> lub <code>.zst</code>. Możesz też wkleić ścieżkę.</li>
+        <li>Wybierz dysk z listy <span class="ui">Dysk:</span>. Jeśli go nie ma, kliknij <span class="ui">⟳ Odśwież dyski</span> (zobacz <a href="#safety">które dyski są widoczne</a>).</li>
+        <li>Opcjonalnie zaznacz <span class="ui">Zweryfikuj zapis po flashowaniu</span> (zobacz <a href="#verify">niżej</a>).</li>
+        <li>Kliknij <span class="ui">⚡ Flash obrazu na dysk</span>, potwierdź i wpisz hasło.</li>
+      </ol>
+      <div class="warn"><p>Cała zawartość wybranego dysku zostanie <strong>trwale nadpisana</strong>. Przed potwierdzeniem sprawdź nazwę urządzenia i rozmiar na liście.</p></div>
+      <p>Gdy pasek dojdzie do 100%, dane są już wysłane, ale dysk może jeszcze je zapisywać. Pasek przechodzi wtedy w tryb oczekiwania z komunikatem o finalizowaniu zapisu, co na wolnych kartach i pendrive'ach może chwilę potrwać. Nie odłączaj dysku, dopóki zadanie się nie zakończy.</p>
+
+      <h3 id="check">Sprawdzanie obrazu przed wgraniem</h3>
+      <p>Kliknij <span class="ui">🔎 Sprawdź obraz</span>, żeby upewnić się, że plik nie jest uszkodzony. Aplikacja szuka oczekiwanej sumy kontrolnej w tej kolejności:</p>
+      <ol class="steps">
+        <li>suma SHA256 zapisana dla Twojego własnego backupu tego pliku (zobacz <a href="#backup">backup</a>);</li>
+        <li>plik z sumą obok obrazu: <code>obraz.iso.sha256</code>, <code>.sha256sum</code> albo <code>.md5</code>;</li>
+        <li>w ostatniej kolejności poprosi o wklejenie sumy SHA256 lub MD5 ze strony pobierania.</li>
+      </ol>
+      <p>Wynik pojawi się w logach: <em>suma kontrolna się zgadza</em> albo <em>suma kontrolna się NIE zgadza</em>. Nie wgrywaj obrazu, którego suma się nie zgadza. Pobierz go jeszcze raz.</p>
+
+      <h3 id="verify">Weryfikacja zapisu</h3>
+      <p>Gdy zaznaczysz <span class="ui">Zweryfikuj zapis po flashowaniu</span>, po wgraniu aplikacja odczyta dane z dysku i porówna ich sumę SHA256 z plikiem obrazu. System może poprosić o hasło drugi raz.</p>
+      <ul>
+        <li>Działa dla nieskompresowanych plików <code>.img</code> i <code>.iso</code>. Dla obrazów skompresowanych ten krok jest pomijany, z informacją w logach.</li>
+        <li>Działa tylko przy wgrywaniu na jeden dysk.</li>
+      </ul>
+
+      <h3 id="multi">Kilka dysków naraz</h3>
+      <p>Kliknij <span class="ui">+ Dodaj dysk</span>, żeby dodać kolejny dysk docelowy (maksymalnie 8), a <span class="ui">-</span>, żeby go usunąć. Każdy dysk musi być inny. Po potwierdzeniu wszystkie są zapisywane równolegle. Panel <span class="ui">Postęp wgrywania</span> pokazuje pasek i ✅/❌ dla każdego dysku, a na końcu logów jest podsumowanie, ile się udało. <span class="ui">■ Zatrzymaj wszystkie</span> przerywa wszystkie zapisy.</p>
+    </section>
+
+    <section id="backup">
+      <h2>5. Backup dysku</h2>
+      <ol class="steps">
+        <li>W zakładce <span class="ui">💾 Backup SD → obraz</span> wybierz dysk źródłowy.</li>
+        <li>Opcjonalnie wybierz <span class="ui">Projekt</span>, żeby zapisać backup jako nową wersję (zobacz <a href="#versions">projekty</a>). Pojawi się okno z <span class="ui">Etykietą wersji</span> (podpowiedź to np. <code>v3</code>) i opcjonalnymi notatkami. Folder i nazwa pliku uzupełnią się same.</li>
+        <li>W przeciwnym razie ustaw <span class="ui">Katalog</span> i <span class="ui">Nazwę pliku</span> samodzielnie.</li>
+        <li>Wybierz <span class="ui">Kompresję</span>: <code>.img</code> (bez kompresji), <code>.zip</code>, <code>.gz</code>, <code>.xz</code>, <code>.zst</code> albo <code>.iso</code>.</li>
+        <li>Kliknij <span class="ui">💾 Utwórz obraz dysku</span>, potwierdź i wpisz hasło.</li>
+      </ol>
+      <p>Domyślnie pisafe kopiuje dysk do końca ostatniej partycji. Dla każdego formatu poza <code>.iso</code> zmniejsza też linuksową (ext4) ostatnią partycję za pomocą PiShrink. Obraz jest wtedy mniejszy niż karta i przy pierwszym uruchomieniu rozszerza się z powrotem (Raspberry Pi OS i podobne). Wybierz <code>.iso</code>, jeśli chcesz dokładnej, niezmniejszonej kopii.</p>
+      <p>Dla backupów zapisywanych do projektu opcja <span class="ui">Zapisz sumę SHA256 backupu w bazie wersji</span> (domyślnie włączona) liczy sumę zaraz po backupie. <span class="ui">🔎 Sprawdź obraz</span> korzysta z niej później. Przy bardzo dużych obrazach możesz ją odznaczyć, żeby oszczędzić czas.</p>
+      <div class="note"><p>Wybór projektu dotyczy jednego backupu. Przy kolejnej wersji wybierz projekt ponownie.</p></div>
+    </section>
+
+    <section id="versions">
+      <h2>6. Projekty i wersje</h2>
+      <p><strong>Projekt</strong> grupuje backupy tego samego urządzenia albo systemu, np. „Kiosk Pi” czy „Serwer domowy”. Każdy ma folder bazowy, do którego trafiają jego obrazy. Każdy backup zrobiony do projektu staje się <strong>wersją</strong> z etykietą, datą, rozmiarem, dyskiem źródłowym, sumą SHA256 i notatkami.</p>
+      <ul>
+        <li><span class="ui">+ Nowy projekt</span> pyta o nazwę i folder bazowy.</li>
+        <li>Lista projektów pokazuje, ile miejsca zajmują obrazy każdego z nich. Pod tabelą widać sumę, pliki, których już nie ma na dysku, oraz wolne miejsce w folderze projektu.</li>
+        <li><span class="ui">📂 Otwórz folder</span> otwiera folder projektu w menedżerze plików.</li>
+        <li><span class="ui">Usuń wpis</span> usuwa zaznaczoną wersję. Możesz wybrać <span class="ui">Usuń tylko wpis</span>, żeby zachować plik, albo <span class="ui">Usuń wpis i plik</span>.</li>
+        <li><span class="ui">Usuń projekt</span> usuwa projekt i jego wpisy z bazy. Pliki obrazów na dysku <strong>nie</strong> są usuwane.</li>
+      </ul>
+      <p>Najedź kursorem na sumę SHA256 w tabeli, żeby zobaczyć ją w całości.</p>
+
+      <h3 id="flash-version">Wgrywanie zapisanej wersji</h3>
+      <p>Zaznacz wersję i kliknij <span class="ui">⚡ Wgraj tę wersję</span>. Aplikacja przełączy się na zakładkę Flash z już wpisanym obrazem. Wybierz dysk docelowy i wgraj jak zwykle.</p>
+
+      <h3 id="cleanup">Czyszczenie starych wersji</h3>
+      <p>Zaznacz projekt i kliknij <span class="ui">🧹 Wyczyść stare wersje…</span>. Następnie wybierz jedną lub obie reguły:</p>
+      <ul>
+        <li><span class="ui">Zostaw tylko najnowsze wersje:</span> N, czyli usuń wszystko poza N najnowszymi;</li>
+        <li><span class="ui">Usuń wersje starsze niż (dni):</span> X.</li>
+      </ul>
+      <p>Okno pokazuje, ile wpisów zostanie usuniętych. Zaznacz <span class="ui">Usuń również pliki obrazów z dysku</span>, żeby zwolnić też miejsce. W przeciwnym razie usuwane są tylko wpisy z bazy. Przed usunięciem zobaczysz listę wersji i jeszcze raz potwierdzisz.</p>
+    </section>
+
+    <section id="format">
+      <h2>7. Lista dysków i formatowanie</h2>
+      <p>Zakładka <span class="ui">📋 Lista dysków</span> pokazuje wszystkie urządzenia blokowe z rozmiarem, typem, systemem plików, etykietą i punktem montowania. Po podłączeniu czegoś kliknij <span class="ui">🔄 Odśwież listę dysków</span>.</p>
+      <p>Żeby sformatować dysk USB/SD, wybierz go w sekcji <span class="ui">Narzędzia dysku</span>, ustaw <span class="ui">Format</span> (FAT32, exFAT, NTFS albo ext4) i kliknij <span class="ui">⚠ Formatuj dysk</span>. To usuwa wszystko z dysku.</p>
+      <p>FAT32 jest najbardziej uniwersalny (aparaty, telewizory, radia samochodowe). exFAT obsługuje pliki powyżej 4 GB i działa w Windows i macOS. NTFS jest głównie dla Windows. ext4 jest tylko dla Linuksa.</p>
+    </section>
+
+    <section id="safety">
+      <h2>8. Które dyski są widoczne</h2>
+      <p>Dla bezpieczeństwa listy do wgrywania, backupu i formatowania zawierają tylko dyski, które:</p>
+      <ul>
+        <li>są podłączone przez <strong>USB</strong> albo przez <strong>czytnik kart SD</strong> (MMC);</li>
+        <li><strong>nie</strong> zawierają działającego systemu. Dysk, na którym zamontowane jest <code>/</code>, <code>/boot</code>, <code>/home</code>, <code>/usr</code> lub <code>/var</code>, jest zawsze ukryty.</li>
+      </ul>
+      <p>Wewnętrzne dyski SATA/NVMe nigdy się nie pojawiają. W logach widać, które dyski zostały ukryte i dlaczego. Jeśli system jest uruchomiony z pendrive'a, ten pendrive też jest ukryty.</p>
+    </section>
+
+    <section id="faq">
+      <h2>9. Rozwiązywanie problemów</h2>
+      <dl class="faq">
+        <dt>Mojego dysku nie ma na liście.</dt>
+        <dd>Kliknij <span class="ui">⟳ Odśwież dyski</span> i sprawdź w logach komunikaty o ukrytych dyskach. Niektóre wbudowane czytniki kart są podłączone wewnętrznie (nie przez USB/MMC), więc ich karty się nie pojawiają. Użyj wtedy czytnika na USB.</dd>
+        <dt>Pasek postępu stoi na 100%.</dt>
+        <dd>To etap finalizowania zapisu: system wciąż zapisuje dane na dysk. Poczekaj na koniec, na wolnych kartach może to potrwać kilka minut.</dd>
+        <dt>Po kliknięciu Flash albo Backup nic się nie dzieje.</dt>
+        <dd>Poszukaj okna z prośbą o hasło, mogło się schować za oknem aplikacji. Jeśli je anulujesz, zadanie zakończy się błędem w logach.</dd>
+        <dt>„Suma kontrolna się NIE zgadza”.</dt>
+        <dd>Plik jest uszkodzony albo niekompletny, ewentualnie suma dotyczy innego pliku. Pobierz obraz jeszcze raz.</dd>
+        <dt>Weryfikacja została pominięta.</dt>
+        <dd>Weryfikacja działa tylko dla nieskompresowanych plików <code>.img</code>/<code>.iso</code> wgrywanych na jeden dysk.</dd>
+        <dt>Nie udało się obliczyć sumy SHA256 backupu.</dt>
+        <dd>Sam backup jest w porządku. Plik może nie być czytelny dla Twojego użytkownika. Sprawdź jego uprawnienia w folderze projektu.</dd>
+        <dt>Przy starcie pojawia się „pisafe nie znalezione” albo „pkexec nie znalezione”.</dt>
+        <dd>Zainstaluj brakujący pakiet poleceniem podanym w komunikacie. Przy instalacji z pakietów .deb oba instalują się automatycznie.</dd>
+      </dl>
+    </section>
+
+    <section id="files">
+      <h2>10. Pliki i ustawienia</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Co</th><th>Gdzie</th></tr></thead>
+          <tbody>
+            <tr><td>Baza projektów i wersji</td><td><code>~/.local/share/pisafe-gui/images.db</code></td></tr>
+            <tr><td>Wybrany język</td><td><code>~/.config/pisafe-gui/config.json</code></td></tr>
+            <tr><td>Aplikacja (pakiet)</td><td><code>/usr/share/pisafe-gui/</code>, uruchamianie: <code>/usr/bin/pisafe-gui</code></td></tr>
+            <tr><td>pisafe i PiShrink (pakiet)</td><td><code>/usr/bin/pisafe</code>, <code>/usr/bin/pishrink.sh</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Obrazy zapisują się tam, gdzie wskażesz (albo w folderze projektu). Odinstalowanie aplikacji ich nie rusza.</p>
+    </section>
+
+    <section id="uninstall">
+      <h2>11. Odinstalowanie</h2>
+<pre><code>sudo apt remove pisafe-gui pisafe</code></pre>
+      <p>Obrazy, baza i ustawienia zostają w katalogu domowym. Jeśli chcesz je też usunąć, skasuj <code>~/.local/share/pisafe-gui</code> i <code>~/.config/pisafe-gui</code>.</p>
+    </section>
+  </article>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>PiSafe GUI · <a href="https://github.com/cyryllo/pisafe-gui/blob/main/LICENSE">GPLv3</a> · na bazie <a href="https://github.com/RichardMidnight/pi-safe">pisafe</a> autorstwa RichardMidnight i <a href="https://github.com/Drewsif/PiShrink">PiShrink</a></span>
+    <span><a href="https://github.com/cyryllo/pisafe-gui/issues">Zgłoś problem</a> · <a href="../guide.html" hreflang="en">English version</a></span>
+  </div>
+</footer>
+</body>
+</html>

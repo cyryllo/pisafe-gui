@@ -1,0 +1,61 @@
+name: Release packages
+
+# Pushing a version tag (e.g. v0.4.1) builds the pisafe and pisafe-gui .deb
+# packages and attaches them to the GitHub release for that tag (creating the
+# release if it doesn't exist yet). The tag must match the VERSION file.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build packages for, e.g. v0.4.1"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Check that the tag matches VERSION
+        run: |
+          ver="$(tr -d '[:space:]' < VERSION)"
+          if [ "v$ver" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match VERSION ($ver)"
+            exit 1
+          fi
+
+      - name: Build packages
+        run: packaging/build-deb.sh
+
+      - name: Inspect packages
+        run: |
+          for deb in dist/*.deb; do
+            echo "== $deb"
+            dpkg-deb --info "$deb"
+            dpkg-deb --contents "$deb"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb-packages
+          path: dist/*.deb
+
+      - name: Attach packages to the release
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.deb --clobber
+          else
+            gh release create "$TAG" dist/*.deb \
+              --title "PiSafe GUI $TAG" --generate-notes --verify-tag
+          fi

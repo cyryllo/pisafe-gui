@@ -4,6 +4,8 @@ Graficzny interfejs (PyQt5) dla narzędzia [pisafe](https://github.com/RichardMi
 
 To uniwersalne narzędzie do obrazów, nie tylko dla Raspberry Pi: wgraj instalacyjny `.iso` Linuksa, żeby zrobić bootowalnego pendrive'a, zapisz dowolny `.img` (skompresowany lub nie) na kartę SD albo pendrive, albo sklonuj dysk do obrazu i przywróć go później.
 
+🌐 **Strona projektu i instrukcja:** [cyryllo.github.io/pisafe-gui/pl](https://cyryllo.github.io/pisafe-gui/pl/) ([instrukcja użytkownika](https://cyryllo.github.io/pisafe-gui/pl/guide.html))
+
 ![Python](https://img.shields.io/badge/python-3.7+-blue.svg)
 ![PyQt5](https://img.shields.io/badge/PyQt5-5.15+-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Raspberry%20Pi%20OS-lightgrey.svg)
@@ -21,7 +23,7 @@ To uniwersalne narzędzie do obrazów, nie tylko dla Raspberry Pi: wgraj instala
 
 - **⚡ Flash obrazu → SD/USB** — wybierz plik obrazu (`.iso`, `.img`, `.zip`, `.xz`, `.gz`, `.zst`) i dysk docelowy (karta SD, pendrive, dysk USB), jednym kliknięciem
 - **💾 Backup SD/USB → obraz** — twórz kopie zapasowe kart SD i dysków USB do pliku obrazu, z wyborem formatu kompresji
-- **🗂️ Zarządzanie wersjami obrazów** — grupuj backupy w nazwane projekty z własnym folderem bazowym, etykietuj każdy z nich dowolnym tekstem (v1, v2, "stable" itd.) i przeglądaj/usuwaj je w osobnej zakładce (baza SQLite). Dla każdego backupu zapisywana jest jego suma SHA256, dowolną wersję można jednym przyciskiem **Wgraj tę wersję** przenieść do zakładki Flash, a stare wersje można czyścić według reguły (zostaw tylko N najnowszych i/lub usuń starsze niż X dni, opcjonalnie razem z plikami obrazów)
+- **🗂️ Zarządzanie wersjami obrazów** — grupuj backupy w nazwane projekty z własnym folderem bazowym, etykietuj każdy z nich dowolnym tekstem (v1, v2, "stable" itd.) i przeglądaj/usuwaj je w osobnej zakładce (baza SQLite). Dla każdego backupu zapisywana jest jego suma SHA256, dowolną wersję można jednym przyciskiem **Wgraj tę wersję** przenieść do zakładki Flash, a stare wersje można czyścić według reguły (zostaw tylko N najnowszych i/lub usuń starsze niż X dni, opcjonalnie razem z plikami obrazów). W zakładce Wersje widać też, ile miejsca na dysku zajmują obrazy każdego projektu
 - **✅ Weryfikacja sumy kontrolnej** — opcjonalnie zweryfikuj flashowanie porównując SHA256 pliku źródłowego `.img`/`.iso` z tym, co faktycznie zapisano na dysku, z automatycznym wynikiem zgodności/niezgodności
 - **🔎 Sprawdzanie obrazu** — sprawdź integralność obrazu przed flashowaniem: aplikacja użyje sumy SHA256 zapisanej dla Twoich backupów, sama wykryje plik `.sha256`/`.sha256sum`/`.md5` obok pobranego obrazu albo pozwoli wkleić oczekiwaną sumę ze strony pobierania
 - **📀 Flashowanie wielu dysków naraz** — dodaj do 8 dysków docelowych przyciskami `+`/`-` i wgraj ten sam obraz na wszystkie równolegle, z osobnym paskiem postępu dla każdego dysku i podsumowaniem na koniec
@@ -61,7 +63,13 @@ Język można zmienić z listy rozwijanej w nagłówku aplikacji — po zmianie 
 
 ### Pakiet Debiana (Debian, Ubuntu, Raspberry Pi OS, Mint, ...)
 
-Są dwa pakiety: `pisafe` (oryginalne narzędzie pisafe razem z [PiShrink](https://github.com/Drewsif/PiShrink), którego używa do zmniejszania backupów) oraz zależny od niego `pisafe-gui`. Zbuduj je i zainstaluj oba — `apt` doinstaluje resztę zależności (PyQt5, `pv`, PolicyKit, ...):
+Są dwa pakiety: `pisafe` (oryginalne narzędzie pisafe razem z [PiShrink](https://github.com/Drewsif/PiShrink), którego używa do zmniejszania backupów) oraz zależny od niego `pisafe-gui`. Pobierz oba z [najnowszego wydania](https://github.com/cyryllo/pisafe-gui/releases/latest) i zainstaluj je razem — `apt` doinstaluje resztę zależności (PyQt5, `pv`, PolicyKit, ...):
+
+```bash
+sudo apt install ./pisafe_*_all.deb ./pisafe-gui_*_all.deb
+```
+
+Żeby zbudować pakiety samodzielnie:
 
 ```bash
 git clone https://github.com/cyryllo/pisafe-gui.git
@@ -118,6 +126,8 @@ pisafe-gui/
 ├── install.sh          # Skrypt instalacyjny (dla użytkownika)
 ├── packaging/
 │   └── build-deb.sh    # Buduje pakiety .deb pisafe i pisafe-gui do dist/
+├── site/               # Strona projektu i instrukcja (EN + PL), publikowana na GitHub Pages
+├── .github/workflows/  # Pakiety do wydań po tagu wersji, publikacja strony
 ├── icon.png            # Ikona aplikacji
 ├── VERSION             # Numer bieżącej wersji
 ├── LICENSE             # Treść licencji GPLv3

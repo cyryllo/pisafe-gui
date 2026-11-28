@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PiSafe GUI Guide</title>
+  <meta name="description" content="How to install and use PiSafe GUI: flashing ISO/IMG images to SD cards and USB drives, backups, versions, checksums and formatting.">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="alternate" hreflang="pl" href="pl/guide.html">
+  <link rel="alternate" hreflang="en" href="guide.html">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/icon.png" alt="" width="32" height="32">PiSafe GUI</a>
+    <nav class="nav" aria-label="Main">
+      <a href="./#features">Features</a>
+      <a href="./#install">Install</a>
+      <a href="guide.html" aria-current="page">User guide</a>
+      <a href="https://github.com/cyryllo/pisafe-gui">GitHub</a>
+      <a class="lang-switch" href="pl/guide.html" hreflang="pl" lang="pl">Polski</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap guide">
+  <aside class="toc" aria-label="Contents">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#install">1. Installation</a></li>
+      <li><a href="#first-start">2. First start</a></li>
+      <li><a href="#window">3. The main window</a></li>
+      <li><a href="#flash">4. Flashing an image</a>
+        <ol>
+          <li><a href="#check">Checking an image</a></li>
+          <li><a href="#verify">Verifying the write</a></li>
+          <li><a href="#multi">Several disks at once</a></li>
+        </ol>
+      </li>
+      <li><a href="#backup">5. Backing up a drive</a></li>
+      <li><a href="#versions">6. Projects and versions</a>
+        <ol>
+          <li><a href="#flash-version">Flashing a saved version</a></li>
+          <li><a href="#cleanup">Cleaning up old versions</a></li>
+        </ol>
+      </li>
+      <li><a href="#format">7. Disk list and formatting</a></li>
+      <li><a href="#safety">8. Which disks are shown</a></li>
+      <li><a href="#faq">9. Troubleshooting</a></li>
+      <li><a href="#files">10. Files and settings</a></li>
+      <li><a href="#uninstall">11. Uninstalling</a></li>
+    </ol>
+  </aside>
+
+  <article class="content">
+    <h1>User guide</h1>
+    <p class="lead">This guide covers PiSafe GUI __VERSION__: how to install it, flash and back up drives, keep versions of your images and check them.</p>
+
+    <section id="install">
+      <h2>1. Installation</h2>
+      <h3>Debian packages (Debian, Ubuntu, Raspberry Pi OS, Linux Mint)</h3>
+      <ol class="steps">
+        <li>Open the <a href="https://github.com/cyryllo/pisafe-gui/releases/latest">latest release</a> and download both files: <code>pisafe_…_all.deb</code> (the pisafe tool) and <code>pisafe-gui_…_all.deb</code> (this app).</li>
+        <li>Open a terminal in the folder you downloaded them to and install them together:
+<pre><code>sudo apt install ./pisafe_*_all.deb ./pisafe-gui_*_all.deb</code></pre>
+          <code>apt</code> installs everything else that's needed (PyQt5, <code>pv</code>, PolicyKit, compression tools).</li>
+        <li>Start <strong>PiSafe GUI</strong> from the application menu (Utilities / Accessories) or run <code>pisafe-gui</code>.</li>
+      </ol>
+      <div class="note">
+        <p><code>apt</code> may print a notice that the download is performed unsandboxed as root because the file isn't accessible to the user <code>_apt</code>. That's harmless and the installation continues. To avoid it, copy the files to <code>/tmp</code> first and install them from there.</p>
+      </div>
+      <h3>From source</h3>
+<pre><code>git clone https://github.com/cyryllo/pisafe-gui.git
+cd pisafe-gui
+bash install.sh</code></pre>
+      <p><code>install.sh</code> installs the app for your user only (in <code>~/.local/share/pisafe-gui</code>), along with its dependencies and pisafe.</p>
+      <div class="warn">
+        <p><strong>Switching from <code>install.sh</code> to the packages?</strong> Remove the old copy first so it doesn't take precedence over the packaged one:</p>
+<pre><code>rm -f ~/.local/share/pisafe-gui/*.py ~/.local/share/applications/pisafe-gui.desktop
+sudo rm -f /usr/local/bin/pisafe /usr/local/bin/pishrink.sh</code></pre>
+        <p>Your projects and versions (<code>~/.local/share/pisafe-gui/images.db</code>) are kept.</p>
+      </div>
+    </section>
+
+    <section id="first-start">
+      <h2>2. First start</h2>
+      <ul>
+        <li><strong>Language</strong> — pick it from the <span class="ui">Language:</span> list in the top-right corner. The app restarts to apply it and remembers your choice.</li>
+        <li><strong>Password prompts</strong> — writing to a disk needs administrator rights. When you start a flash, backup or format, your system shows its own password dialog (PolicyKit). The app itself never runs as root.</li>
+        <li><strong>Missing tools</strong> — if <code>pisafe</code> or <code>pkexec</code> isn't installed, the app says so on startup and shows the command that installs it.</li>
+      </ul>
+    </section>
+
+    <section id="window">
+      <h2>3. The main window</h2>
+      <p>The window has four tabs and a log panel underneath:</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tab</th><th>What it's for</th></tr></thead>
+          <tbody>
+            <tr><td><span class="ui">⚡ Flash image → SD</span></td><td>Write an image file to one or more drives.</td></tr>
+            <tr><td><span class="ui">💾 Backup SD → image</span></td><td>Copy a drive to an image file, optionally as a version of a project.</td></tr>
+            <tr><td><span class="ui">🗂️ Versions</span></td><td>Browse projects and their saved images, flash or clean them up.</td></tr>
+            <tr><td><span class="ui">📋 Disk list</span></td><td>See all block devices and format a USB/SD drive.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The <span class="ui">Logs</span> panel shows the full output of the running task, with a progress bar. <span class="ui">■ Stop</span> interrupts the task. When it finishes, the button turns green (<span class="ui">✓ Done</span>) or red (<span class="ui">✗ Failed</span>). <span class="ui">Clear logs</span> empties the panel.</p>
+      <p>Only one task runs at a time. If you try to start another, the app asks you to wait or stop the current one first.</p>
+    </section>
+
+    <section id="flash">
+      <h2>4. Flashing an image</h2>
+      <ol class="steps">
+        <li>Plug in the SD card or USB drive.</li>
+        <li>On the <span class="ui">⚡ Flash image → SD</span> tab, click <span class="ui">📂 Browse</span> and choose the image: <code>.iso</code>, <code>.img</code>, or a compressed <code>.zip</code>, <code>.xz</code>, <code>.gz</code> or <code>.zst</code>. You can also paste the path.</li>
+        <li>Pick the drive in the <span class="ui">Disk:</span> list. If it's not there, click <span class="ui">⟳ Refresh disks</span> (see <a href="#safety">which disks are shown</a>).</li>
+        <li>Optionally tick <span class="ui">Verify write after flashing</span> (see <a href="#verify">below</a>).</li>
+        <li>Click <span class="ui">⚡ Flash image to disk</span>, confirm, and enter your password.</li>
+      </ol>
+      <div class="warn"><p>Everything on the selected drive is <strong>permanently overwritten</strong>. Double-check the device name and size in the list before you confirm.</p></div>
+      <p>When the bar reaches 100%, the data has been sent, but the drive may still be writing it out. The bar then switches to a busy indicator with a “finalizing write” message, which can take a while on slow USB/SD media. Wait until the task finishes before you unplug the drive.</p>
+
+      <h3 id="check">Checking an image before flashing</h3>
+      <p>Click <span class="ui">🔎 Check image</span> to confirm that the file isn't corrupted. The app looks for the expected checksum in this order:</p>
+      <ol class="steps">
+        <li>the SHA256 stored for your own backup of this file (see <a href="#backup">backups</a>);</li>
+        <li>a checksum file next to the image: <code>image.iso.sha256</code>, <code>.sha256sum</code> or <code>.md5</code>;</li>
+        <li>otherwise, it asks you to paste the SHA256 or MD5 shown on the download page.</li>
+      </ol>
+      <p>The result appears in the log: <em>checksum matches</em> or <em>checksum does NOT match</em>. Don't flash an image that doesn't match. Download it again instead.</p>
+
+      <h3 id="verify">Verifying the write</h3>
+      <p>With <span class="ui">Verify write after flashing</span> ticked, after flashing the app reads the data back from the drive and compares its SHA256 with the image file. You may be asked for your password a second time.</p>
+      <ul>
+        <li>Works for uncompressed <code>.img</code> and <code>.iso</code> files. For compressed images the step is skipped (noted in the log).</li>
+        <li>Works when flashing a single drive only.</li>
+      </ul>
+
+      <h3 id="multi">Flashing several disks at once</h3>
+      <p>Click <span class="ui">+ Add disk</span> to add another target (up to 8), and <span class="ui">-</span> to remove one. Each drive must be different. After you confirm, all drives are written in parallel. A <span class="ui">Flashing progress</span> panel shows a bar and a ✅/❌ for each one, and the log ends with a summary of how many succeeded. <span class="ui">■ Stop all</span> stops every write.</p>
+    </section>
+
+    <section id="backup">
+      <h2>5. Backing up a drive</h2>
+      <ol class="steps">
+        <li>On the <span class="ui">💾 Backup SD → image</span> tab, choose the source drive.</li>
+        <li>Optionally choose a <span class="ui">Project</span> to save the backup as a new version (see <a href="#versions">projects</a>). A dialog asks for the <span class="ui">Version label</span> (for example <code>v3</code> is suggested) and optional notes. The folder and file name are then filled in for you.</li>
+        <li>Otherwise set the <span class="ui">Directory</span> and <span class="ui">File name</span> yourself.</li>
+        <li>Choose the <span class="ui">Compression</span>: <code>.img</code> (none), <code>.zip</code>, <code>.gz</code>, <code>.xz</code>, <code>.zst</code> or <code>.iso</code>.</li>
+        <li>Click <span class="ui">💾 Create disk image</span>, confirm, and enter your password.</li>
+      </ol>
+      <p>By default pisafe copies the drive up to the end of its last partition and, for every format except <code>.iso</code>, shrinks a Linux (ext4) last partition with PiShrink. The image is then smaller than the card and expands again on the first boot (Raspberry Pi OS and similar). Choose <code>.iso</code> if you want an exact copy that isn't shrunk.</p>
+      <p>For backups saved to a project, <span class="ui">Save the backup's SHA256 checksum to the version database</span> (ticked by default) computes the checksum right after the backup. <span class="ui">🔎 Check image</span> uses it later. You can untick it to save time on very large images.</p>
+      <div class="note"><p>The project selection applies to one backup. For the next version, choose the project again.</p></div>
+    </section>
+
+    <section id="versions">
+      <h2>6. Projects and versions</h2>
+      <p>A <strong>project</strong> groups backups of the same device or system, for example “Kiosk Pi” or “Home server”. Each one has a base folder where its images are saved. Every backup made into a project becomes a <strong>version</strong> with a label, date, size, source disk, SHA256 and notes.</p>
+      <ul>
+        <li><span class="ui">+ New project</span> asks for a name and a base folder.</li>
+        <li>The project list shows how much space each project's images take. Below the table you'll see the total, any files that no longer exist on disk, and the free space in the project's folder.</li>
+        <li><span class="ui">📂 Open folder</span> opens the project's folder in your file manager.</li>
+        <li><span class="ui">Delete entry</span> removes the selected version. You can choose <span class="ui">Delete entry only</span> to keep the file, or <span class="ui">Delete entry and file</span>.</li>
+        <li><span class="ui">Delete project</span> removes the project and its entries from the database. Image files on disk are <strong>not</strong> deleted.</li>
+      </ul>
+      <p>Hover over a SHA256 value in the table to see the full checksum.</p>
+
+      <h3 id="flash-version">Flashing a saved version</h3>
+      <p>Select a version and click <span class="ui">⚡ Flash this version</span>. The app switches to the Flash tab with the image already filled in. Choose the target drive and flash as usual.</p>
+
+      <h3 id="cleanup">Cleaning up old versions</h3>
+      <p>Select a project and click <span class="ui">🧹 Clean up old versions…</span>. Then choose one or both rules:</p>
+      <ul>
+        <li><span class="ui">Keep only the newest versions:</span> N, which removes everything except the N most recent;</li>
+        <li><span class="ui">Delete versions older than (days):</span> X.</li>
+      </ul>
+      <p>The dialog shows how many entries will be removed. Tick <span class="ui">Also delete the image files from disk</span> to free up the space as well. Otherwise only the database entries are removed. You'll see the list of versions and confirm once more before anything is deleted.</p>
+    </section>
+
+    <section id="format">
+      <h2>7. Disk list and formatting</h2>
+      <p>The <span class="ui">📋 Disk list</span> tab shows every block device with its size, type, file system, label and mount point. Click <span class="ui">🔄 Refresh disk list</span> after plugging something in.</p>
+      <p>To format a USB/SD drive, choose it under <span class="ui">Disk tools</span>, pick the <span class="ui">Format</span> (FAT32, exFAT, NTFS or ext4) and click <span class="ui">⚠ Format disk</span>. This erases everything on the drive.</p>
+      <p>FAT32 is the most compatible choice (cameras, TVs, car stereos). exFAT handles files over 4 GB and works on Windows and macOS. NTFS is mainly for Windows. ext4 is for Linux only.</p>
+    </section>
+
+    <section id="safety">
+      <h2>8. Which disks are shown</h2>
+      <p>To protect your computer, the lists for flashing, backup and formatting only include:</p>
+      <ul>
+        <li>drives connected over <strong>USB</strong> or through an <strong>SD card reader</strong> (MMC);</li>
+        <li>that <strong>don't</strong> hold your running system. A disk with <code>/</code>, <code>/boot</code>, <code>/home</code>, <code>/usr</code> or <code>/var</code> mounted on it is always hidden.</li>
+      </ul>
+      <p>Internal SATA/NVMe disks never appear. The log says which disks were hidden and why. If you boot from a USB drive, that drive is hidden too.</p>
+    </section>
+
+    <section id="faq">
+      <h2>9. Troubleshooting</h2>
+      <dl class="faq">
+        <dt>My drive isn't in the list.</dt>
+        <dd>Click <span class="ui">⟳ Refresh disks</span>. Check the log for “hidden” messages. Some built-in card readers are connected internally (not over USB/MMC), so their cards aren't offered. Use a USB card reader instead.</dd>
+        <dt>The progress bar stopped at 100%.</dt>
+        <dd>That's the “finalizing write” stage. The system is still flushing data to the drive. Wait for it to finish, which can take minutes on slow cards.</dd>
+        <dt>Nothing happens after I click Flash or Backup.</dt>
+        <dd>Look for the password dialog, which may be behind the window. If you cancel it, the task fails with an error in the log.</dd>
+        <dt>“Checksum does NOT match”.</dt>
+        <dd>The file is damaged or incomplete, or the checksum belongs to a different file. Download the image again.</dd>
+        <dt>Verification was skipped.</dt>
+        <dd>Verification only works for uncompressed <code>.img</code>/<code>.iso</code> files flashed to a single drive.</dd>
+        <dt>The SHA256 of a backup couldn't be computed.</dt>
+        <dd>The backup itself is fine. The file may not be readable by your user. Check its permissions in the project folder.</dd>
+        <dt>“pisafe not found” or “pkexec not found” on startup.</dt>
+        <dd>Install the missing package with the command shown in the message. When you install from the .deb packages, both are pulled in automatically.</dd>
+      </dl>
+    </section>
+
+    <section id="files">
+      <h2>10. Files and settings</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>What</th><th>Where</th></tr></thead>
+          <tbody>
+            <tr><td>Projects and versions database</td><td><code>~/.local/share/pisafe-gui/images.db</code></td></tr>
+            <tr><td>Selected language</td><td><code>~/.config/pisafe-gui/config.json</code></td></tr>
+            <tr><td>Application (package)</td><td><code>/usr/share/pisafe-gui/</code>, launcher <code>/usr/bin/pisafe-gui</code></td></tr>
+            <tr><td>pisafe and PiShrink (package)</td><td><code>/usr/bin/pisafe</code>, <code>/usr/bin/pishrink.sh</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Your images are saved wherever you choose (or in the project's folder). Uninstalling the app doesn't touch them.</p>
+    </section>
+
+    <section id="uninstall">
+      <h2>11. Uninstalling</h2>
+<pre><code>sudo apt remove pisafe-gui pisafe</code></pre>
+      <p>Your images, database and settings stay in your home folder. Delete <code>~/.local/share/pisafe-gui</code> and <code>~/.config/pisafe-gui</code> if you want to remove them too.</p>
+    </section>
+  </article>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>PiSafe GUI · <a href="https://github.com/cyryllo/pisafe-gui/blob/main/LICENSE">GPLv3</a> · built on <a href="https://github.com/RichardMidnight/pi-safe">pisafe</a> by RichardMidnight and <a href="https://github.com/Drewsif/PiShrink">PiShrink</a></span>
+    <span><a href="https://github.com/cyryllo/pisafe-gui/issues">Report an issue</a> · <a href="pl/guide.html" hreflang="pl">Wersja polska</a></span>
+  </div>
+</footer>
+</body>
+</html>

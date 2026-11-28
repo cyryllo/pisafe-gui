@@ -131,8 +131,8 @@ TRANSLATIONS = {
         "pisafe_missing_text": (
             "The 'pisafe' tool is not installed.\n\n"
             "Install it with:\n"
-            "wget https://raw.githubusercontent.com/RichardMidnight/pi-safe/main/pisafe -O pisafe\n"
-            "bash pisafe install"
+            "sudo apt install ./pisafe_*_all.deb\n"
+            "(https://github.com/cyryllo/pisafe-gui/releases)"
         ),
 
         "pkexec_missing_title": "pkexec not found",
@@ -140,7 +140,7 @@ TRANSLATIONS = {
             "The 'pkexec' tool (PolicyKit) is not installed. It's required to run "
             "flash/backup operations with administrator rights.\n\n"
             "Install it with:\n"
-            "sudo apt-get install policykit-1"
+            "sudo apt install pkexec || sudo apt install policykit-1"
         ),
 
         "language_label": "Language:",
@@ -210,6 +210,9 @@ TRANSLATIONS = {
         "prune_confirm_text_files": "Delete {n} version entries AND their image files from disk?\n\n{labels}",
         "prune_done": "🧹 Cleanup done: {n} entries deleted.\n",
         "prune_file_errors": "⚠️ Could not delete {n} image file(s): {files}\n",
+        "project_usage": "💽 Disk usage: {size} in {n} image(s)",
+        "project_usage_missing": "{n} file(s) missing",
+        "project_usage_free": "free in folder: {size}",
     },
     "pl": {
         "window_title": "PiSafe GUI",
@@ -321,8 +324,8 @@ TRANSLATIONS = {
         "pisafe_missing_text": (
             "Narzędzie 'pisafe' nie jest zainstalowane.\n\n"
             "Zainstaluj je poleceniem:\n"
-            "wget https://raw.githubusercontent.com/RichardMidnight/pi-safe/main/pisafe -O pisafe\n"
-            "bash pisafe install"
+            "sudo apt install ./pisafe_*_all.deb\n"
+            "(https://github.com/cyryllo/pisafe-gui/releases)"
         ),
 
         "pkexec_missing_title": "Brak pkexec",
@@ -330,7 +333,7 @@ TRANSLATIONS = {
             "Narzędzie 'pkexec' (PolicyKit) nie jest zainstalowane. Jest potrzebne do "
             "wykonywania operacji flash/backup z prawami administratora.\n\n"
             "Zainstaluj je poleceniem:\n"
-            "sudo apt-get install policykit-1"
+            "sudo apt install pkexec || sudo apt install policykit-1"
         ),
 
         "language_label": "Język:",
@@ -400,6 +403,9 @@ TRANSLATIONS = {
         "prune_confirm_text_files": "Usunąć {n} wpisów wersji ORAZ ich pliki obrazów z dysku?\n\n{labels}",
         "prune_done": "🧹 Czyszczenie zakończone: usunięto {n} wpisów.\n",
         "prune_file_errors": "⚠️ Nie udało się usunąć {n} plików obrazów: {files}\n",
+        "project_usage": "💽 Zajętość dysku: {size} (obrazów: {n})",
+        "project_usage_missing": "brakujące pliki: {n}",
+        "project_usage_free": "wolne w folderze: {size}",
     },
     "es": {
         "window_title": "PiSafe GUI",
@@ -511,8 +517,8 @@ TRANSLATIONS = {
         "pisafe_missing_text": (
             "La herramienta 'pisafe' no está instalada.\n\n"
             "Instálala con:\n"
-            "wget https://raw.githubusercontent.com/RichardMidnight/pi-safe/main/pisafe -O pisafe\n"
-            "bash pisafe install"
+            "sudo apt install ./pisafe_*_all.deb\n"
+            "(https://github.com/cyryllo/pisafe-gui/releases)"
         ),
 
         "pkexec_missing_title": "pkexec no encontrado",
@@ -520,7 +526,7 @@ TRANSLATIONS = {
             "La herramienta 'pkexec' (PolicyKit) no está instalada. Es necesaria para "
             "ejecutar operaciones de grabado/backup con permisos de administrador.\n\n"
             "Instálala con:\n"
-            "sudo apt-get install policykit-1"
+            "sudo apt install pkexec || sudo apt install policykit-1"
         ),
 
         "language_label": "Idioma:",
@@ -590,6 +596,9 @@ TRANSLATIONS = {
         "prune_confirm_text_files": "¿Eliminar {n} entradas de versión Y sus archivos de imagen del disco?\n\n{labels}",
         "prune_done": "🧹 Limpieza completada: {n} entradas eliminadas.\n",
         "prune_file_errors": "⚠️ No se pudieron eliminar {n} archivo(s) de imagen: {files}\n",
+        "project_usage": "💽 Uso de disco: {size} en {n} imagen(es)",
+        "project_usage_missing": "{n} archivo(s) no encontrado(s)",
+        "project_usage_free": "libre en la carpeta: {size}",
     },
     "pt": {
         "window_title": "PiSafe GUI",
@@ -701,8 +710,8 @@ TRANSLATIONS = {
         "pisafe_missing_text": (
             "A ferramenta 'pisafe' não está instalada.\n\n"
             "Instale-a com:\n"
-            "wget https://raw.githubusercontent.com/RichardMidnight/pi-safe/main/pisafe -O pisafe\n"
-            "bash pisafe install"
+            "sudo apt install ./pisafe_*_all.deb\n"
+            "(https://github.com/cyryllo/pisafe-gui/releases)"
         ),
 
         "pkexec_missing_title": "pkexec não encontrado",
@@ -710,7 +719,7 @@ TRANSLATIONS = {
             "A ferramenta 'pkexec' (PolicyKit) não está instalada. É necessária para "
             "executar operações de gravação/backup com privilégios de administrador.\n\n"
             "Instale-a com:\n"
-            "sudo apt-get install policykit-1"
+            "sudo apt install pkexec || sudo apt install policykit-1"
         ),
 
         "language_label": "Idioma:",
@@ -780,6 +789,9 @@ TRANSLATIONS = {
         "prune_confirm_text_files": "Apagar {n} entradas de versão E os seus ficheiros de imagem do disco?\n\n{labels}",
         "prune_done": "🧹 Limpeza concluída: {n} entradas apagadas.\n",
         "prune_file_errors": "⚠️ Não foi possível apagar {n} ficheiro(s) de imagem: {files}\n",
+        "project_usage": "💽 Uso de disco: {size} em {n} imagem(ns)",
+        "project_usage_missing": "{n} ficheiro(s) em falta",
+        "project_usage_free": "livre na pasta: {size}",
     },
     "it": {
         "window_title": "PiSafe GUI",
@@ -891,8 +903,8 @@ TRANSLATIONS = {
         "pisafe_missing_text": (
             "Lo strumento 'pisafe' non è installato.\n\n"
             "Installalo con:\n"
-            "wget https://raw.githubusercontent.com/RichardMidnight/pi-safe/main/pisafe -O pisafe\n"
-            "bash pisafe install"
+            "sudo apt install ./pisafe_*_all.deb\n"
+            "(https://github.com/cyryllo/pisafe-gui/releases)"
         ),
 
         "pkexec_missing_title": "pkexec non trovato",
@@ -900,7 +912,7 @@ TRANSLATIONS = {
             "Lo strumento 'pkexec' (PolicyKit) non è installato. È necessario per "
             "eseguire operazioni di scrittura/backup con privilegi di amministratore.\n\n"
             "Installalo con:\n"
-            "sudo apt-get install policykit-1"
+            "sudo apt install pkexec || sudo apt install policykit-1"
         ),
 
         "language_label": "Lingua:",
@@ -970,6 +982,9 @@ TRANSLATIONS = {
         "prune_confirm_text_files": "Eliminare {n} voci di versione E i relativi file immagine dal disco?\n\n{labels}",
         "prune_done": "🧹 Pulizia completata: {n} voci eliminate.\n",
         "prune_file_errors": "⚠️ Impossibile eliminare {n} file immagine: {files}\n",
+        "project_usage": "💽 Spazio su disco: {size} in {n} immagine/i",
+        "project_usage_missing": "{n} file mancante/i",
+        "project_usage_free": "libero nella cartella: {size}",
     },
     "de": {
         "window_title": "PiSafe GUI",
@@ -1081,8 +1096,8 @@ TRANSLATIONS = {
         "pisafe_missing_text": (
             "Das Werkzeug 'pisafe' ist nicht installiert.\n\n"
             "Installieren Sie es mit:\n"
-            "wget https://raw.githubusercontent.com/RichardMidnight/pi-safe/main/pisafe -O pisafe\n"
-            "bash pisafe install"
+            "sudo apt install ./pisafe_*_all.deb\n"
+            "(https://github.com/cyryllo/pisafe-gui/releases)"
         ),
 
         "pkexec_missing_title": "pkexec nicht gefunden",
@@ -1090,7 +1105,7 @@ TRANSLATIONS = {
             "Das Werkzeug 'pkexec' (PolicyKit) ist nicht installiert. Es wird benötigt, um "
             "Flash-/Sicherungsvorgänge mit Administratorrechten auszuführen.\n\n"
             "Installieren Sie es mit:\n"
-            "sudo apt-get install policykit-1"
+            "sudo apt install pkexec || sudo apt install policykit-1"
         ),
 
         "language_label": "Sprache:",
@@ -1160,6 +1175,9 @@ TRANSLATIONS = {
         "prune_confirm_text_files": "{n} Versionseinträge UND ihre Image-Dateien von der Festplatte löschen?\n\n{labels}",
         "prune_done": "🧹 Aufräumen abgeschlossen: {n} Einträge gelöscht.\n",
         "prune_file_errors": "⚠️ {n} Image-Datei(en) konnten nicht gelöscht werden: {files}\n",
+        "project_usage": "💽 Speicherbelegung: {size} in {n} Image(s)",
+        "project_usage_missing": "{n} Datei(en) fehlen",
+        "project_usage_free": "frei im Ordner: {size}",
     },
 }
 

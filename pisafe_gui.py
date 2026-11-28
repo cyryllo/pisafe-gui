@@ -53,6 +53,15 @@ def _slugify(text):
     return text or "x"
 
 
+def _format_size(num_bytes):
+    size = float(num_bytes)
+    for unit in ("B", "KB", "MB", "GB"):
+        if size < 1024:
+            return f"{size:.0f} {unit}" if unit == "B" else f"{size:.1f} {unit}"
+        size /= 1024
+    return f"{size:.1f} TB"
+
+
 def _draw_arrow_left(p, s):
     p.drawPolyline(QPointF(s * 0.62, s * 0.2), QPointF(s * 0.3, s * 0.5), QPointF(s * 0.62, s * 0.8))
 
@@ -739,6 +748,9 @@ class PiSafeGUI(QMainWindow):
         self.images_table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.images_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
         gl_img.addWidget(self.images_table, 1)
+        self.lbl_project_usage = QLabel()
+        self.lbl_project_usage.setStyleSheet("color: #a6adc8; font-weight: normal;")
+        gl_img.addWidget(self.lbl_project_usage)
         img_btn_row = QHBoxLayout()
         btn_flash_version = QPushButton(tr("btn_flash_version"))
         btn_flash_version.clicked.connect(self.flash_selected_image)
@@ -868,7 +880,7 @@ class PiSafeGUI(QMainWindow):
             current_proj_id = current_item.data(Qt.UserRole)
         self.projects_list.clear()
         for p in projects:
-            item = QListWidgetItem(p["name"])
+            item = QListWidgetItem(self._project_list_label(p["name"], db.project_usage(p["id"])))
             item.setData(Qt.UserRole, p["id"])
             self.projects_list.addItem(item)
             if p["id"] == current_proj_id:
@@ -931,10 +943,36 @@ class PiSafeGUI(QMainWindow):
         db.delete_project(project_id)
         self.refresh_projects()
         self.images_table.setRowCount(0)
+        self._update_project_usage(None)
+
+    def _project_list_label(self, name, usage):
+        if not usage["count"]:
+            return name
+        return f"{name}  ({_format_size(usage['total_bytes'])})"
+
+    def _update_project_usage(self, project_id):
+        if project_id is None:
+            self.lbl_project_usage.setText("")
+            return
+        project = db.get_project(project_id)
+        usage = db.project_usage(project_id)
+        parts = [tr("project_usage", size=_format_size(usage["total_bytes"]), n=usage["count"])]
+        if usage["missing"]:
+            parts.append(tr("project_usage_missing", n=usage["missing"]))
+        try:
+            free = shutil.disk_usage(project["folder"]).free
+            parts.append(tr("project_usage_free", size=_format_size(free)))
+        except OSError:
+            pass
+        self.lbl_project_usage.setText("  ·  ".join(parts))
+        item = self.projects_list.currentItem()
+        if item and item.data(Qt.UserRole) == project_id:
+            item.setText(self._project_list_label(project["name"], usage))
 
     def refresh_images_table(self):
         project_id = self._selected_project_id()
         self.images_table.setRowCount(0)
+        self._update_project_usage(project_id)
         if project_id is None:
             return
         for row, img in enumerate(db.list_images(project_id)):

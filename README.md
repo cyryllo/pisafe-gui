@@ -4,6 +4,8 @@ A graphical interface (PyQt5) for the [pisafe](https://github.com/RichardMidnigh
 
 It's a general-purpose imaging tool, not just for the Raspberry Pi: flash a Linux installation `.iso` to make a bootable USB stick, write any `.img` (compressed or not) to an SD card or pendrive, or clone a drive to an image and restore it later.
 
+🌐 **Website and user guide:** [cyryllo.github.io/pisafe-gui](https://cyryllo.github.io/pisafe-gui/) ([user guide](https://cyryllo.github.io/pisafe-gui/guide.html))
+
 ![Python](https://img.shields.io/badge/python-3.7+-blue.svg)
 ![PyQt5](https://img.shields.io/badge/PyQt5-5.15+-green.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Raspberry%20Pi%20OS-lightgrey.svg)
@@ -21,7 +23,7 @@ It's a general-purpose imaging tool, not just for the Raspberry Pi: flash a Linu
 
 - **⚡ Flash image → SD/USB** — pick an image file (`.iso`, `.img`, `.zip`, `.xz`, `.gz`, `.zst`) and a target drive (SD card, USB flash drive, USB disk), flash it in one click
 - **💾 Backup SD/USB → image** — back up SD cards and USB drives to an image file, with your choice of compression format
-- **🗂️ Image version management** — group backups into named projects with their own base folder, tag each one with a free-text version label (v1, v2, "stable", ...), and browse/delete them in a dedicated tab (SQLite-backed). Each backup's SHA256 checksum is stored alongside it, any version can be sent straight to the Flash tab with **Flash this version**, and old versions can be cleaned up by rule (keep only the N newest and/or delete those older than X days, optionally removing the image files too)
+- **🗂️ Image version management** — group backups into named projects with their own base folder, tag each one with a free-text version label (v1, v2, "stable", ...), and browse/delete them in a dedicated tab (SQLite-backed). Each backup's SHA256 checksum is stored alongside it, any version can be sent straight to the Flash tab with **Flash this version**, and old versions can be cleaned up by rule (keep only the N newest and/or delete those older than X days, optionally removing the image files too). The Versions tab also shows how much disk space each project's images take
 - **✅ Checksum verification** — optionally verify a flash by comparing the SHA256 of the source `.img`/`.iso` against what was actually written to the disk, reported automatically as a match/mismatch
 - **🔎 Image check** — check an image's integrity before flashing it: uses the SHA256 stored for your own backups, auto-detects a `.sha256`/`.sha256sum`/`.md5` file next to a downloaded image, or lets you paste the expected checksum from the download page
 - **📀 Flash to multiple disks at once** — add up to 8 target disks with `+`/`-` and flash the same image to all of them in parallel, with a per-disk progress row and a final success/failure summary
@@ -61,7 +63,13 @@ Switch language from the dropdown in the app's header — the app restarts to ap
 
 ### Debian package (Debian, Ubuntu, Raspberry Pi OS, Mint, ...)
 
-There are two packages: `pisafe` (the upstream pisafe CLI, bundled with [PiShrink](https://github.com/Drewsif/PiShrink) which it uses to shrink backups) and `pisafe-gui`, which depends on it. Build them and install both — `apt` pulls in the remaining dependencies (PyQt5, `pv`, PolicyKit, ...):
+There are two packages: `pisafe` (the upstream pisafe CLI, bundled with [PiShrink](https://github.com/Drewsif/PiShrink) which it uses to shrink backups) and `pisafe-gui`, which depends on it. Download both from the [latest release](https://github.com/cyryllo/pisafe-gui/releases/latest) and install them together — `apt` pulls in the remaining dependencies (PyQt5, `pv`, PolicyKit, ...):
+
+```bash
+sudo apt install ./pisafe_*_all.deb ./pisafe-gui_*_all.deb
+```
+
+To build the packages yourself instead:
 
 ```bash
 git clone https://github.com/cyryllo/pisafe-gui.git
@@ -119,6 +127,8 @@ pisafe-gui/
 ├── install.sh          # Per-user installation script
 ├── packaging/
 │   └── build-deb.sh    # Builds the pisafe and pisafe-gui .deb packages into dist/
+├── site/               # Project website and user guide (EN + PL), published to GitHub Pages
+├── .github/workflows/  # Release packages on version tags, deploy the website
 ├── icon.png            # App icon
 ├── VERSION             # Current version number
 ├── LICENSE             # GPLv3 license text
