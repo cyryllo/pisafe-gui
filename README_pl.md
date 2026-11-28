@@ -1,6 +1,8 @@
 # PiSafe GUI 🫐
 
-Graficzny interfejs (PyQt5) dla narzędzia [pisafe](https://github.com/RichardMidnight/pi-safe) — prosty sposób na flashowanie obrazów systemowych na karty SD/USB oraz tworzenie ich kopii zapasowych, bez używania terminala.
+Graficzny interfejs (PyQt5) dla narzędzia [pisafe](https://github.com/RichardMidnight/pi-safe) — prosty sposób na wgrywanie obrazów dysków na karty SD, pendrive'y i inne dyski wymienne oraz na tworzenie z nich kopii zapasowych do plików obrazów, bez używania terminala.
+
+To uniwersalne narzędzie do obrazów, nie tylko dla Raspberry Pi: wgraj instalacyjny `.iso` Linuksa, żeby zrobić bootowalnego pendrive'a, zapisz dowolny `.img` (skompresowany lub nie) na kartę SD albo pendrive, albo sklonuj dysk do obrazu i przywróć go później.
 
 ![Python](https://img.shields.io/badge/python-3.7+-blue.svg)
 ![PyQt5](https://img.shields.io/badge/PyQt5-5.15+-green.svg)
@@ -17,11 +19,11 @@ Graficzny interfejs (PyQt5) dla narzędzia [pisafe](https://github.com/RichardMi
 
 ## ✨ Funkcje
 
-- **⚡ Flash obrazu → SD/USB** — wybierz plik obrazu (`.img`, `.zip`, `.xz`, `.gz`, `.zst`) i dysk docelowy, jednym kliknięciem
-- **💾 Backup SD/USB → obraz** — twórz kopie zapasowe kart SD z wyborem formatu kompresji
-- **🗂️ Zarządzanie wersjami obrazów** — grupuj backupy w nazwane projekty z własnym folderem bazowym, etykietuj każdy z nich dowolnym tekstem (v1, v2, "stable" itd.) i przeglądaj/usuwaj je w osobnej zakładce (baza SQLite)
+- **⚡ Flash obrazu → SD/USB** — wybierz plik obrazu (`.iso`, `.img`, `.zip`, `.xz`, `.gz`, `.zst`) i dysk docelowy (karta SD, pendrive, dysk USB), jednym kliknięciem
+- **💾 Backup SD/USB → obraz** — twórz kopie zapasowe kart SD i dysków USB do pliku obrazu, z wyborem formatu kompresji
+- **🗂️ Zarządzanie wersjami obrazów** — grupuj backupy w nazwane projekty z własnym folderem bazowym, etykietuj każdy z nich dowolnym tekstem (v1, v2, "stable" itd.) i przeglądaj/usuwaj je w osobnej zakładce (baza SQLite). Dla każdego backupu zapisywana jest jego suma SHA256, dowolną wersję można jednym przyciskiem **Wgraj tę wersję** przenieść do zakładki Flash, a stare wersje można czyścić według reguły (zostaw tylko N najnowszych i/lub usuń starsze niż X dni, opcjonalnie razem z plikami obrazów)
 - **✅ Weryfikacja sumy kontrolnej** — opcjonalnie zweryfikuj flashowanie porównując SHA256 pliku źródłowego `.img`/`.iso` z tym, co faktycznie zapisano na dysku, z automatycznym wynikiem zgodności/niezgodności
-- **🔎 Sprawdzanie pobranego obrazu** — sprawdź integralność pobranego obrazu przed flashowaniem: aplikacja sama wykryje plik `.sha256`/`.sha256sum`/`.md5` obok obrazu albo pozwoli wkleić oczekiwaną sumę ze strony pobierania
+- **🔎 Sprawdzanie obrazu** — sprawdź integralność obrazu przed flashowaniem: aplikacja użyje sumy SHA256 zapisanej dla Twoich backupów, sama wykryje plik `.sha256`/`.sha256sum`/`.md5` obok pobranego obrazu albo pozwoli wkleić oczekiwaną sumę ze strony pobierania
 - **📀 Flashowanie wielu dysków naraz** — dodaj do 8 dysków docelowych przyciskami `+`/`-` i wgraj ten sam obraz na wszystkie równolegle, z osobnym paskiem postępu dla każdego dysku i podsumowaniem na koniec
 - **🔧 Szybkie formatowanie** — formatuj dysk (FAT32/exFAT/NTFS/ext4), ograniczone do dysków USB/SD tak jak przy flashowaniu
 - **🛡️ Ochrona dysków systemowych** — aplikacja automatycznie wykrywa i **ukrywa** dyski, na których zamontowany jest system (`/`, `/boot`, `/home` itd.), więc nie ma ryzyka przypadkowego nadpisania własnego systemu
@@ -51,11 +53,30 @@ Język można zmienić z listy rozwijanej w nagłówku aplikacji — po zmianie 
 - Linux / Raspberry Pi OS
 - Python 3.7+
 - [PyQt5](https://pypi.org/project/PyQt5/)
-- [pisafe](https://github.com/RichardMidnight/pi-safe) (narzędzie bazowe, instalowane automatycznie przez `install.sh`)
+- [pisafe](https://github.com/RichardMidnight/pi-safe) (narzędzie bazowe, instalowane jako zależność pakietu `.deb` albo przez `install.sh`)
 
 ---
 
 ## 🚀 Instalacja
+
+### Pakiet Debiana (Debian, Ubuntu, Raspberry Pi OS, Mint, ...)
+
+Są dwa pakiety: `pisafe` (oryginalne narzędzie pisafe razem z [PiShrink](https://github.com/Drewsif/PiShrink), którego używa do zmniejszania backupów) oraz zależny od niego `pisafe-gui`. Zbuduj je i zainstaluj oba — `apt` doinstaluje resztę zależności (PyQt5, `pv`, PolicyKit, ...):
+
+```bash
+git clone https://github.com/cyryllo/pisafe-gui.git
+cd pisafe-gui
+packaging/build-deb.sh
+sudo apt install ./dist/pisafe_*_all.deb ./dist/pisafe-gui_*_all.deb
+```
+
+`packaging/build-deb.sh` pobiera aktualne skrypty pisafe i PiShrink z ich oryginalnych repozytoriów i zapisuje oba pakiety w `dist/`. `packaging/build-deb.sh gui` albo `packaging/build-deb.sh pisafe` buduje tylko jeden z nich. W spakowanym pisafe automatyczne sprawdzanie aktualizacji przy starcie jest domyślnie wyłączone, bo aktualizacje przychodzą przez menedżer pakietów.
+
+> Jeśli wcześniej instalowałeś przez `install.sh`, najpierw usuń starą kopię, żeby nie przesłaniała wersji z pakietu: `rm -rf ~/.local/share/pisafe-gui/*.py ~/.local/share/applications/pisafe-gui.desktop` oraz `sudo rm /usr/local/bin/pisafe /usr/local/bin/pishrink.sh` (baza wersji w `~/.local/share/pisafe-gui/images.db` zostaje i jest używana przez aplikację z pakietu).
+
+Odinstalowanie: `sudo apt remove pisafe-gui pisafe`.
+
+### install.sh (instalacja dla użytkownika)
 
 ```bash
 git clone https://github.com/cyryllo/pisafe-gui.git
@@ -75,13 +96,14 @@ Skrypt `install.sh`:
 
 Z menu aplikacji: Akcesoria/Narzędzia > PiSafe GUI
 
-Z konsoli
+Z konsoli:
 
 ```bash
-python3 pisafe_gui.py
+pisafe-gui              # po instalacji z pakietu .deb
+python3 pisafe_gui.py   # z folderu ze źródłami
 ```
 
-> Operacje flash/backup wymagają uprawnień administratora, ponieważ `pisafe` operuje bezpośrednio na urządzeniach blokowych. Aplikacja uruchamia je przez `pkexec` (PolicyKit), który pokazuje natywne graficzne okno z prośbą o hasło — bez potrzeby terminala. `pkexec` jest instalowany automatycznie przez `install.sh` (`polkitd` + `pkexec`, a na starszych systemach pakiet `policykit-1`).
+> Operacje flash/backup wymagają uprawnień administratora, ponieważ `pisafe` operuje bezpośrednio na urządzeniach blokowych. Aplikacja uruchamia je przez `pkexec` (PolicyKit), który pokazuje natywne graficzne okno z prośbą o hasło — bez potrzeby terminala. `pkexec` jest zależnością pakietu `.deb`, instaluje go też `install.sh` (`polkitd` + `pkexec`, a na starszych systemach pakiet `policykit-1`).
 
 ---
 
@@ -93,7 +115,9 @@ pisafe-gui/
 ├── translations.py     # Teksty i18n oraz zapis wybranego języka
 ├── db.py               # Baza SQLite dla zarządzania wersjami obrazów
 ├── requirements.txt    # Zależności Pythona
-├── install.sh          # Skrypt instalacyjny
+├── install.sh          # Skrypt instalacyjny (dla użytkownika)
+├── packaging/
+│   └── build-deb.sh    # Buduje pakiety .deb pisafe i pisafe-gui do dist/
 ├── icon.png            # Ikona aplikacji
 ├── VERSION             # Numer bieżącej wersji
 ├── LICENSE             # Treść licencji GPLv3
@@ -101,15 +125,6 @@ pisafe-gui/
 ├── README.md
 └── README_pl.md        # Ten plik (polska wersja README)
 ```
-
----
-
-## 🗺️ Planowane funkcje (TODO)
-
-- [ ] Pakiet Debiana (`.deb`)
-- [ ] Zapis sumy kontrolnej (SHA256) dla każdego zbackupowanego obrazu i jej wykorzystanie w "Sprawdź obraz" zamiast pliku z sumą lub ręcznego wklejania
-- [ ] Przycisk "Wgraj tę wersję" w zakładce Wersje, wypełniający ścieżkę obrazu w zakładce Flash
-- [ ] Porządkowanie/czyszczenie starych wersji (np. zostaw tylko N najnowszych albo starsze niż X dni)
 
 ---
 

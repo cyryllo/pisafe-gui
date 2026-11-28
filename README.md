@@ -1,6 +1,8 @@
 # PiSafe GUI 🫐
 
-A graphical interface (PyQt5) for the [pisafe](https://github.com/RichardMidnight/pi-safe) tool — an easy way to flash system images onto SD/USB drives and create backups of them, without using the terminal.
+A graphical interface (PyQt5) for the [pisafe](https://github.com/RichardMidnight/pi-safe) tool — an easy way to write disk images onto SD cards, USB flash drives and other removable disks, and to back those drives up to image files, without using the terminal.
+
+It's a general-purpose imaging tool, not just for the Raspberry Pi: flash a Linux installation `.iso` to make a bootable USB stick, write any `.img` (compressed or not) to an SD card or pendrive, or clone a drive to an image and restore it later.
 
 ![Python](https://img.shields.io/badge/python-3.7+-blue.svg)
 ![PyQt5](https://img.shields.io/badge/PyQt5-5.15+-green.svg)
@@ -17,11 +19,11 @@ A graphical interface (PyQt5) for the [pisafe](https://github.com/RichardMidnigh
 
 ## ✨ Features
 
-- **⚡ Flash image → SD/USB** — pick an image file (`.img`, `.zip`, `.xz`, `.gz`, `.zst`) and a target drive, flash it in one click
-- **💾 Backup SD/USB → image** — create backups of SD cards with your choice of compression format
-- **🗂️ Image version management** — group backups into named projects with their own base folder, tag each one with a free-text version label (v1, v2, "stable", ...), and browse/delete them in a dedicated tab (SQLite-backed)
+- **⚡ Flash image → SD/USB** — pick an image file (`.iso`, `.img`, `.zip`, `.xz`, `.gz`, `.zst`) and a target drive (SD card, USB flash drive, USB disk), flash it in one click
+- **💾 Backup SD/USB → image** — back up SD cards and USB drives to an image file, with your choice of compression format
+- **🗂️ Image version management** — group backups into named projects with their own base folder, tag each one with a free-text version label (v1, v2, "stable", ...), and browse/delete them in a dedicated tab (SQLite-backed). Each backup's SHA256 checksum is stored alongside it, any version can be sent straight to the Flash tab with **Flash this version**, and old versions can be cleaned up by rule (keep only the N newest and/or delete those older than X days, optionally removing the image files too)
 - **✅ Checksum verification** — optionally verify a flash by comparing the SHA256 of the source `.img`/`.iso` against what was actually written to the disk, reported automatically as a match/mismatch
-- **🔎 Downloaded image check** — check a downloaded image's integrity before flashing it: auto-detects a `.sha256`/`.sha256sum`/`.md5` file next to it, or lets you paste the expected checksum from the download page
+- **🔎 Image check** — check an image's integrity before flashing it: uses the SHA256 stored for your own backups, auto-detects a `.sha256`/`.sha256sum`/`.md5` file next to a downloaded image, or lets you paste the expected checksum from the download page
 - **📀 Flash to multiple disks at once** — add up to 8 target disks with `+`/`-` and flash the same image to all of them in parallel, with a per-disk progress row and a final success/failure summary
 - **🔧 Quick format** — format a disk (FAT32/exFAT/NTFS/ext4), restricted to USB/SD disks just like flashing
 - **🛡️ System disk protection** — the app automatically detects and **hides** disks where the system is mounted (`/`, `/boot`, `/home`, etc.), so there's no risk of accidentally overwriting your own system
@@ -51,11 +53,30 @@ Switch language from the dropdown in the app's header — the app restarts to ap
 - Linux / Raspberry Pi OS
 - Python 3.7+
 - [PyQt5](https://pypi.org/project/PyQt5/)
-- [pisafe](https://github.com/RichardMidnight/pi-safe) (the underlying tool, installed automatically by `install.sh`)
+- [pisafe](https://github.com/RichardMidnight/pi-safe) (the underlying tool, installed as a dependency of the `.deb` package or by `install.sh`)
 
 ---
 
 ## 🚀 Installation
+
+### Debian package (Debian, Ubuntu, Raspberry Pi OS, Mint, ...)
+
+There are two packages: `pisafe` (the upstream pisafe CLI, bundled with [PiShrink](https://github.com/Drewsif/PiShrink) which it uses to shrink backups) and `pisafe-gui`, which depends on it. Build them and install both — `apt` pulls in the remaining dependencies (PyQt5, `pv`, PolicyKit, ...):
+
+```bash
+git clone https://github.com/cyryllo/pisafe-gui.git
+cd pisafe-gui
+packaging/build-deb.sh
+sudo apt install ./dist/pisafe_*_all.deb ./dist/pisafe-gui_*_all.deb
+```
+
+`packaging/build-deb.sh` downloads the current pisafe and PiShrink scripts from their upstream repositories and writes both packages to `dist/`. Run `packaging/build-deb.sh gui` or `packaging/build-deb.sh pisafe` to build just one of them. In the packaged pisafe, the automatic update check on startup is off by default, since updates come through the package manager.
+
+> If you previously installed with `install.sh`, remove the old copy first so it doesn't shadow the packaged one: `rm -rf ~/.local/share/pisafe-gui/*.py ~/.local/share/applications/pisafe-gui.desktop` and `sudo rm /usr/local/bin/pisafe /usr/local/bin/pishrink.sh` (your version database in `~/.local/share/pisafe-gui/images.db` is kept and used by the packaged app).
+
+To uninstall: `sudo apt remove pisafe-gui pisafe`.
+
+### install.sh (per-user install)
 
 ```bash
 git clone https://github.com/cyryllo/pisafe-gui.git
@@ -79,10 +100,11 @@ From the application menu: Accessories/Utilities > PiSafe GUI
 From the terminal:
 
 ```bash
-python3 pisafe_gui.py
+pisafe-gui              # when installed from the .deb package
+python3 pisafe_gui.py   # from the source folder
 ```
 
-> Flash/backup operations require administrator privileges, since `pisafe` operates directly on block devices. The app runs them via `pkexec` (PolicyKit), which shows a native graphical password prompt — no terminal needed. `pkexec` is installed automatically by `install.sh` (`polkitd` + `pkexec`, falling back to the `policykit-1` package on older systems).
+> Flash/backup operations require administrator privileges, since `pisafe` operates directly on block devices. The app runs them via `pkexec` (PolicyKit), which shows a native graphical password prompt — no terminal needed. `pkexec` is a dependency of the `.deb` package and is also installed by `install.sh` (`polkitd` + `pkexec`, falling back to the `policykit-1` package on older systems).
 
 ---
 
@@ -94,7 +116,9 @@ pisafe-gui/
 ├── translations.py     # i18n strings and language persistence
 ├── db.py               # SQLite storage for image version management
 ├── requirements.txt    # Python dependencies
-├── install.sh          # Installation script
+├── install.sh          # Per-user installation script
+├── packaging/
+│   └── build-deb.sh    # Builds the pisafe and pisafe-gui .deb packages into dist/
 ├── icon.png            # App icon
 ├── VERSION             # Current version number
 ├── LICENSE             # GPLv3 license text
@@ -102,15 +126,6 @@ pisafe-gui/
 ├── README.md
 └── README_pl.md        # Polish translation of this README
 ```
-
----
-
-## 🗺️ Planned features (TODO)
-
-- [ ] Debian (`.deb`) package
-- [ ] Store a checksum (SHA256) for each backed-up image, and reuse it in "Check image" instead of needing a sidecar file or manual paste
-- [ ] "Flash this version" shortcut button in the Versions tab, pre-filling the Flash tab's image path
-- [ ] Retention/cleanup tools for old versions (e.g. keep last N, or older-than-X-days)
 
 ---
 

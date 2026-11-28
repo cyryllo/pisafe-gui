@@ -2,7 +2,7 @@
 """
 PiSafe GUI – graficzny interfejs dla narzędzia pisafe
 Wymagania: pip install PyQt5
-Wymagane narzędzie: pisafe (zainstalowane w /usr/local/bin/pisafe)
+Wymagane narzędzie: pisafe (w PATH, np. /usr/bin/pisafe z pakietu .deb)
 """
 
 import sys
@@ -22,6 +22,7 @@ from PyQt5.QtWidgets import (
     QGroupBox, QSizePolicy, QInputDialog, QDialog, QDialogButtonBox,
     QListWidget, QListWidgetItem, QTableWidget, QTableWidgetItem,
     QAbstractItemView, QHeaderView, QCheckBox, QScrollArea, QToolButton,
+    QSpinBox, QGridLayout,
 )
 from PyQt5.QtCore import Qt, QThread, pyqtSignal, QTimer, QPointF, QRectF
 from PyQt5.QtGui import (
@@ -363,6 +364,70 @@ class VersionNameDialog(QDialog):
         return self.label_edit.text().strip(), self.notes_edit.text().strip()
 
 
+class PruneDialog(QDialog):
+    """Pick a cleanup rule for a project's old versions, with a live preview."""
+
+    def __init__(self, project_id, project_name, parent=None):
+        super().__init__(parent)
+        self.project_id = project_id
+        self.setWindowTitle(tr("prune_dialog_title"))
+        lay = QVBoxLayout(self)
+        lay.addWidget(QLabel(tr("prune_dialog_project_label", name=project_name)))
+
+        grid = QGridLayout()
+        self.keep_check = QCheckBox(tr("prune_keep_newest"))
+        self.keep_check.setChecked(True)
+        self.keep_spin = QSpinBox()
+        self.keep_spin.setRange(1, 999)
+        self.keep_spin.setValue(3)
+        self.age_check = QCheckBox(tr("prune_older_than"))
+        self.age_spin = QSpinBox()
+        self.age_spin.setRange(1, 9999)
+        self.age_spin.setValue(90)
+        grid.addWidget(self.keep_check, 0, 0)
+        grid.addWidget(self.keep_spin, 0, 1)
+        grid.addWidget(self.age_check, 1, 0)
+        grid.addWidget(self.age_spin, 1, 1)
+        lay.addLayout(grid)
+
+        self.files_check = QCheckBox(tr("prune_delete_files"))
+        lay.addWidget(self.files_check)
+
+        self.preview = QLabel()
+        self.preview.setStyleSheet("color: #f9e2af; font-weight: bold;")
+        lay.addWidget(self.preview)
+
+        self.buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        self.buttons.accepted.connect(self.accept)
+        self.buttons.rejected.connect(self.reject)
+        lay.addWidget(self.buttons)
+
+        for w in (self.keep_check, self.age_check):
+            w.toggled.connect(self._update_preview)
+        for w in (self.keep_spin, self.age_spin):
+            w.valueChanged.connect(self._update_preview)
+        self._update_preview()
+
+    def selected_images(self):
+        if not self.keep_check.isChecked() and not self.age_check.isChecked():
+            return []
+        return db.images_to_prune(
+            self.project_id,
+            keep_newest=self.keep_spin.value() if self.keep_check.isChecked() else None,
+            older_than_days=self.age_spin.value() if self.age_check.isChecked() else None,
+        )
+
+    def _update_preview(self, *_):
+        self.keep_spin.setEnabled(self.keep_check.isChecked())
+        self.age_spin.setEnabled(self.age_check.isChecked())
+        n = len(self.selected_images())
+        self.preview.setText(tr("prune_preview", n=n))
+        self.buttons.button(QDialogButtonBox.Ok).setEnabled(n > 0)
+
+    def delete_files(self):
+        return self.files_check.isChecked()
+
+
 class PiSafeGUI(QMainWindow):
     MAX_FLASH_TARGETS = 8
 
@@ -378,6 +443,7 @@ class PiSafeGUI(QMainWindow):
         self._verifying = False
         self._checking_image = False
         self._expected_image_hash = None
+        self._hashing_image_id = None
         self._last_output_lines = []
         self.target_rows = []
         self.multi_jobs = []
@@ -422,12 +488,13 @@ class PiSafeGUI(QMainWindow):
         sep.setStyleSheet("color: #313244;")
         root.addWidget(sep)
 
-        tabs = QTabWidget()
-        tabs.addTab(self._tab_flash(), tr("tab_flash"))
-        tabs.addTab(self._tab_backup(), tr("tab_backup"))
-        tabs.addTab(self._tab_versions(), tr("tab_versions"))
-        tabs.addTab(self._tab_list(), tr("tab_list"))
-        root.addWidget(tabs, 1)
+        self.tabs = QTabWidget()
+        self.tab_flash = self._tab_flash()
+        self.tabs.addTab(self.tab_flash, tr("tab_flash"))
+        self.tabs.addTab(self._tab_backup(), tr("tab_backup"))
+        self.tabs.addTab(self._tab_versions(), tr("tab_versions"))
+        self.tabs.addTab(self._tab_list(), tr("tab_list"))
+        root.addWidget(self.tabs, 1)
 
         grp_log = QGroupBox(tr("grp_logs"))
         log_lay = QVBoxLayout(grp_log)
@@ -588,6 +655,9 @@ class PiSafeGUI(QMainWindow):
         row_fmt.addWidget(self.backup_fmt)
         row_fmt.addStretch()
         gl2.addLayout(row_fmt)
+        self.backup_hash_checkbox = QCheckBox(tr("backup_hash_checkbox"))
+        self.backup_hash_checkbox.setChecked(True)
+        gl2.addWidget(self.backup_hash_checkbox)
         lay.addWidget(grp2)
 
         lay.addStretch()
@@ -660,26 +730,37 @@ class PiSafeGUI(QMainWindow):
 
         grp_img = QGroupBox(tr("grp_images"))
         gl_img = QVBoxLayout(grp_img)
-        self.images_table = QTableWidget(0, 6)
+        self.images_table = QTableWidget(0, 7)
         self.images_table.setHorizontalHeaderLabels([
             tr("col_version"), tr("col_file"), tr("col_date"),
-            tr("col_size"), tr("col_source_disk"), tr("col_notes"),
+            tr("col_size"), tr("col_source_disk"), tr("col_sha256"), tr("col_notes"),
         ])
         self.images_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.images_table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.images_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
         gl_img.addWidget(self.images_table, 1)
         img_btn_row = QHBoxLayout()
-        btn_refresh_img = QPushButton(tr("btn_refresh_images"))
-        btn_refresh_img.clicked.connect(self.refresh_images_table)
+        btn_flash_version = QPushButton(tr("btn_flash_version"))
+        btn_flash_version.clicked.connect(self.flash_selected_image)
         btn_open_folder = QPushButton(tr("btn_open_folder"))
         btn_open_folder.clicked.connect(self.open_project_folder)
+        btn_refresh_img = QPushButton(tr("btn_refresh_images"))
+        btn_refresh_img.clicked.connect(self.refresh_images_table)
+        img_btn_row.addWidget(btn_flash_version)
+        img_btn_row.addWidget(btn_open_folder)
+        img_btn_row.addWidget(btn_refresh_img)
+        img_btn_row.addStretch()
+        gl_img.addLayout(img_btn_row)
+
+        img_btn_row2 = QHBoxLayout()
+        btn_prune = QPushButton(tr("btn_prune"))
+        btn_prune.clicked.connect(self.prune_project_images)
         btn_del_img = QPushButton(tr("btn_delete_entry"))
         btn_del_img.clicked.connect(self.delete_selected_image)
-        img_btn_row.addWidget(btn_refresh_img)
-        img_btn_row.addWidget(btn_open_folder)
-        img_btn_row.addWidget(btn_del_img)
-        gl_img.addLayout(img_btn_row)
+        img_btn_row2.addWidget(btn_prune)
+        img_btn_row2.addWidget(btn_del_img)
+        img_btn_row2.addStretch()
+        gl_img.addLayout(img_btn_row2)
         lay.addWidget(grp_img, 3)
 
         return w
@@ -860,14 +941,18 @@ class PiSafeGUI(QMainWindow):
             self.images_table.insertRow(row)
             size = img["size_bytes"]
             size_str = f"{size / (1024 * 1024):.1f} MB" if size else ""
+            sha = img["sha256"] or ""
             values = [
                 img["version_label"], img["file_path"], img["created_at"],
-                size_str, img["source_disk"] or "", img["notes"] or "",
+                size_str, img["source_disk"] or "", sha[:12] + ("…" if sha else ""),
+                img["notes"] or "",
             ]
             for col, val in enumerate(values):
                 item = QTableWidgetItem(val)
                 if col == 0:
                     item.setData(Qt.UserRole, img["id"])
+                elif col == 5 and sha:
+                    item.setToolTip(sha)
                 self.images_table.setItem(row, col, item)
 
     def open_project_folder(self):
@@ -880,6 +965,55 @@ class PiSafeGUI(QMainWindow):
             QMessageBox.warning(self, tr("error_title"), tr("project_folder_missing", folder=project["folder"]))
             return
         subprocess.Popen(["xdg-open", project["folder"]])
+
+    def flash_selected_image(self):
+        row = self.images_table.currentRow()
+        if row < 0:
+            QMessageBox.warning(self, tr("error_title"), tr("no_image_selected"))
+            return
+        path = self.images_table.item(row, 1).text()
+        if not os.path.isfile(path):
+            QMessageBox.warning(self, tr("error_title"), tr("image_file_missing", path=path))
+            return
+        self.flash_img_path.setText(path)
+        self.tabs.setCurrentWidget(self.tab_flash)
+        self.log_line(tr("flash_version_selected", path=path), "#89b4fa")
+
+    def prune_project_images(self):
+        project_id = self._selected_project_id()
+        if project_id is None:
+            QMessageBox.warning(self, tr("error_title"), tr("no_project_selected"))
+            return
+        project = db.get_project(project_id)
+        dlg = PruneDialog(project_id, project["name"], self)
+        if dlg.exec_() != QDialog.Accepted:
+            return
+        images = dlg.selected_images()
+        if not images:
+            return
+        delete_files = dlg.delete_files()
+        labels = "\n".join(
+            f"• {img['version_label']}  ({img['created_at']})" for img in images[:15]
+        )
+        if len(images) > 15:
+            labels += f"\n… (+{len(images) - 15})"
+        key = "prune_confirm_text_files" if delete_files else "prune_confirm_text"
+        ret = QMessageBox.warning(
+            self, tr("prune_confirm_title"), tr(key, n=len(images), labels=labels),
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+        )
+        if ret != QMessageBox.Yes:
+            return
+        failed = []
+        for img in images:
+            if not db.delete_image(img["id"], delete_file=delete_files):
+                failed.append(img["file_path"])
+        self.log_line(tr("prune_done", n=len(images)), "#a6e3a1")
+        if failed:
+            self.log_line(
+                tr("prune_file_errors", n=len(failed), files=", ".join(failed)), "#f9e2af"
+            )
+        self.refresh_images_table()
 
     def delete_selected_image(self):
         row = self.images_table.currentRow()
@@ -1017,7 +1151,12 @@ class PiSafeGUI(QMainWindow):
         if self._is_busy():
             QMessageBox.warning(self, tr("busy_title"), tr("busy_text"))
             return
-        expected, algo = self._find_checksum_file(img)
+        expected = db.find_sha256_for_file(img)
+        if expected:
+            algo = "sha256"
+            self.log_line(tr("checksum_from_db"), "#89b4fa")
+        else:
+            expected, algo = self._find_checksum_file(img)
         if not expected:
             text, ok = QInputDialog.getText(self, tr("checksum_paste_title"), tr("checksum_paste_label"))
             if not ok or not text.strip():
@@ -1252,6 +1391,14 @@ class PiSafeGUI(QMainWindow):
         self.worker.finished.connect(self.on_finished)
         self.worker.start()
 
+    def _chain_run(self, cmd):
+        # Starts the next step of a multi-step task from on_finished. The
+        # previous worker emits its result just before run() returns, so
+        # give it a moment to actually exit before the busy check in _run.
+        if self.worker:
+            self.worker.wait(3000)
+        self._run(cmd)
+
     def stop_task(self):
         if self.worker:
             self.worker.stop()
@@ -1265,7 +1412,7 @@ class PiSafeGUI(QMainWindow):
             if not self._finalizing:
                 self._finalizing = True
                 self.progress.setRange(0, 0)
-                if self._checking_image or self._verifying:
+                if self._checking_image or self._verifying or self._hashing_image_id is not None:
                     self.log_line(tr("finalizing_checksum") + "\n", "#f9e2af")
                 else:
                     self.log_line(tr("finalizing_write") + "\n", "#f9e2af")
@@ -1274,6 +1421,20 @@ class PiSafeGUI(QMainWindow):
             self.progress.setValue(value)
 
     def on_finished(self, ok, msg):
+        if self._hashing_image_id is not None:
+            image_id = self._hashing_image_id
+            self._hashing_image_id = None
+            m = re.search(r"\b([0-9a-fA-F]{64})\b", "".join(self._last_output_lines))
+            if ok and m:
+                sha = m.group(1).lower()
+                db.set_image_sha256(image_id, sha)
+                self.refresh_images_table()
+                self._finish_ui(True, tr("backup_hash_saved", sha=sha))
+            else:
+                self.log_line(tr("backup_hash_failed"), "#f9e2af")
+                self._finish_ui(True, tr("worker_success"))
+            return
+
         if self._checking_image:
             self._checking_image = False
             combined = "".join(self._last_output_lines)
@@ -1307,21 +1468,27 @@ class PiSafeGUI(QMainWindow):
             self.log_line(tr("verify_running"), "#89b4fa")
             cmd = ["pkexec", "/bin/bash", "-c", VERIFY_SCRIPT, "bash",
                    info["img"], info["dev"], str(info["size"])]
-            self._run(cmd)
+            self._chain_run(cmd)
             return
 
         self._pending_verify = None
-        self._finish_ui(ok, msg)
+        entry = self._pending_db_entry
+        self._pending_db_entry = None
 
-        if ok and self._pending_db_entry:
-            entry = self._pending_db_entry
+        if ok and entry:
             try:
                 entry["size_bytes"] = os.path.getsize(entry["file_path"])
             except OSError:
                 entry["size_bytes"] = None
-            db.add_image(**entry)
+            image_id = db.add_image(**entry)
             self.refresh_images_table()
-        self._pending_db_entry = None
+            if self.backup_hash_checkbox.isChecked() and os.path.isfile(entry["file_path"]):
+                self._hashing_image_id = image_id
+                self.log_line(tr("backup_hash_running"), "#89b4fa")
+                self._chain_run(["bash", "-c", 'pv "$1" | sha256sum', "bash", entry["file_path"]])
+                return
+
+        self._finish_ui(ok, msg)
 
     def _finish_ui(self, ok, msg):
         self.btn_stop.setEnabled(False)
@@ -1353,7 +1520,7 @@ def main():
     app.setStyleSheet(DARK_STYLE)
     if os.path.isfile(ICON_PATH):
         app.setWindowIcon(QIcon(ICON_PATH))
-    if subprocess.run(["which", "pisafe"], capture_output=True).returncode != 0:
+    if not shutil.which("pisafe"):
         msg = QMessageBox()
         msg.setIcon(QMessageBox.Warning)
         msg.setWindowTitle(tr("pisafe_missing_title"))
