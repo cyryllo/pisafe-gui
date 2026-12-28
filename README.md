@@ -62,6 +62,16 @@ Switch language from the dropdown in the app's header — the app restarts to ap
 
 ## 🚀 Installation
 
+### APT repository (Debian, Ubuntu and derivatives)
+
+```bash
+curl -fsSLo /tmp/cyryllo-archive-keyring.deb https://deb.cyryllo.pl/cyryllo-archive-keyring.deb
+sudo apt install /tmp/cyryllo-archive-keyring.deb
+sudo apt update && sudo apt install pisafe-gui
+```
+
+The `pisafe` tool comes as a dependency and updates arrive with regular system updates. Other programs: https://deb.cyryllo.pl
+
 ### Debian package (Debian, Ubuntu, Raspberry Pi OS, Mint, ...)
 
 There are two packages: `pisafe` (the upstream pisafe CLI, bundled with [PiShrink](https://github.com/Drewsif/PiShrink) which it uses to shrink backups) and `pisafe-gui`, which depends on it. Download both from the [latest release](https://github.com/cyryllo/pisafe-gui/releases/latest) and install them together — `apt` pulls in the remaining dependencies (PyQt5, `pv`, PolicyKit, ...):

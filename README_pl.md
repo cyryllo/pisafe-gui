@@ -62,6 +62,16 @@ Język można zmienić z listy rozwijanej w nagłówku aplikacji — po zmianie 
 
 ## 🚀 Instalacja
 
+### Instalacja z repozytorium (Debian, Ubuntu i pochodne)
+
+```bash
+curl -fsSLo /tmp/cyryllo-archive-keyring.deb https://deb.cyryllo.pl/cyryllo-archive-keyring.deb
+sudo apt install /tmp/cyryllo-archive-keyring.deb
+sudo apt update && sudo apt install pisafe-gui
+```
+
+Narzędzie `pisafe` dojdzie jako zależność, a kolejne wersje przychodzą ze zwykłą aktualizacją systemu. Pozostałe programy: https://deb.cyryllo.pl
+
 ### Pakiet Debiana (Debian, Ubuntu, Raspberry Pi OS, Mint, ...)
 
 Są dwa pakiety: `pisafe` (oryginalne narzędzie pisafe razem z [PiShrink](https://github.com/Drewsif/PiShrink), którego używa do zmniejszania backupów) oraz zależny od niego `pisafe-gui`. Pobierz oba z [najnowszego wydania](https://github.com/cyryllo/pisafe-gui/releases/latest) i zainstaluj je razem — `apt` doinstaluje resztę zależności (PyQt5, `pv`, PolicyKit, ...):
