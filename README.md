@@ -27,6 +27,7 @@ It's a general-purpose imaging tool, not just for the Raspberry Pi: flash a Linu
 - **✅ Checksum verification** — optionally verify a flash by comparing the SHA256 of the source `.img`/`.iso` against what was actually written to the disk, reported automatically as a match/mismatch
 - **🔎 Image check** — check an image's integrity before flashing it: uses the SHA256 stored for your own backups, auto-detects a `.sha256`/`.sha256sum`/`.md5` file next to a downloaded image, or lets you paste the expected checksum from the download page
 - **📀 Flash to multiple disks at once** — add up to 8 target disks with `+`/`-` and flash the same image to all of them in parallel, with a per-disk progress row and a final success/failure summary
+- **🌐 Flash a running board over the network** (experimental) — write a new system image to the SD card or eMMC of a running ARM board (Armbian or Debian, network cable, SSH) without taking the card out. The app finds boards in the local network, shows the model, current system and card before asking, reads the card back after writing and restarts the board. Uses the bundled [netflash](https://github.com/cyryllo/banana-a20/tree/master/netflash)
 - **🔧 Quick format** — format a disk (FAT32/exFAT/NTFS/ext4), restricted to USB/SD disks just like flashing
 - **🛡️ System disk protection** — the app automatically detects and **hides** disks where the system is mounted (`/`, `/boot`, `/home`, etc.), so there's no risk of accidentally overwriting your own system
 - **📋 Disk list** — full overview of connected block devices (`lsblk`)
@@ -94,7 +95,7 @@ bash install.sh
 
 The `install.sh` script:
 
-1. Installs `python3-pyqt5`, `pv` and `sqlite3`
+1. Installs `python3-pyqt5`, `pv`, `sqlite3` and the tools for flashing over the network (`openssh-client`, `curl`, `xz-utils`)
 2. Installs PolicyKit (`pkexec`), needed to run flash/backup with administrator rights
 3. Installs the `pisafe` tool if it's not already present on the system
 4. Creates an application shortcut in the system menu
@@ -123,6 +124,8 @@ pisafe-gui/
 ├── pisafe_gui.py       # Main PyQt5 application
 ├── translations.py     # i18n strings and language persistence
 ├── db.py               # SQLite storage for image version management
+├── netboard.py         # Flashing a running board over the network, runs netflash
+├── netflash.sh         # Bundled copy of netflash (update: packaging/update-netflash.sh)
 ├── requirements.txt    # Python dependencies
 ├── install.sh          # Per-user installation script
 ├── packaging/

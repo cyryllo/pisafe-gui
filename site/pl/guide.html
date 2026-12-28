@@ -36,6 +36,7 @@
           <li><a href="#check">Sprawdzanie obrazu</a></li>
           <li><a href="#verify">Weryfikacja zapisu</a></li>
           <li><a href="#multi">Kilka dysków naraz</a></li>
+          <li><a href="#board">Działająca płytka w sieci</a></li>
         </ol>
       </li>
       <li><a href="#backup">5. Backup dysku</a></li>
@@ -140,6 +141,15 @@ sudo rm -f /usr/local/bin/pisafe /usr/local/bin/pishrink.sh</code></pre>
 
       <h3 id="multi">Kilka dysków naraz</h3>
       <p>Kliknij <span class="ui">+ Dodaj dysk</span>, żeby dodać kolejny dysk docelowy (maksymalnie 8), a <span class="ui">-</span>, żeby go usunąć. Każdy dysk musi być inny. Po potwierdzeniu wszystkie są zapisywane równolegle. Panel <span class="ui">Postęp wgrywania</span> pokazuje pasek i ✅/❌ dla każdego dysku, a na końcu logów jest podsumowanie, ile się udało. <span class="ui">■ Zatrzymaj wszystkie</span> przerywa wszystkie zapisy.</p>
+      <h3 id="board">Wgrywanie na działającą płytkę przez sieć</h3>
+      <p>Funkcja eksperymentalna. Wybierz <b>Płytka w sieci</b>, żeby zapisać obraz na kartę SD (albo eMMC) działającej płytki ARM bez wyjmowania karty.</p>
+      <ul>
+        <li>Na płytce potrzebny jest Armbian albo inny system oparty na Debianie uruchomiony z karty, SSH i <b>kabel sieciowy</b> (Wi-Fi zerwałoby się w czasie zapisu). Działają płytki 32-bitowe (armv7) i 64-bitowe, bez Raspberry Pi 1 i Zero.</li>
+        <li><b>Szukaj</b> pokazuje komputery z SSH w Twojej sieci. Podaj użytkownika (<code>root</code> albo konto z <code>sudo</code>) i hasło albo klucz SSH. Hasło nie jest zapisywane.</li>
+        <li><b>Sprawdź płytkę</b> pokazuje model, obecny system i kartę. Na tym etapie nic się nie zmienia.</li>
+        <li><b>Wgraj obraz na płytkę</b> prosi o potwierdzenie, zapisuje obraz, odczytuje kartę do kontroli i restartuje płytkę. Obsługiwane pliki: <code>.img</code>, <code>.img.xz</code>, <code>.img.zst</code>, <code>.img.gz</code>.</li>
+        <li><b>Stop</b> jest zablokowany w czasie zapisu: przerwany zapis zostawia kartę, którą trzeba nagrać w czytniku. Nie wyłączaj płytki.</li>
+      </ul>
     </section>
 
     <section id="backup">

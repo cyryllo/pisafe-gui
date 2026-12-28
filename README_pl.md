@@ -27,6 +27,7 @@ To uniwersalne narzędzie do obrazów, nie tylko dla Raspberry Pi: wgraj instala
 - **✅ Weryfikacja sumy kontrolnej** — opcjonalnie zweryfikuj flashowanie porównując SHA256 pliku źródłowego `.img`/`.iso` z tym, co faktycznie zapisano na dysku, z automatycznym wynikiem zgodności/niezgodności
 - **🔎 Sprawdzanie obrazu** — sprawdź integralność obrazu przed flashowaniem: aplikacja użyje sumy SHA256 zapisanej dla Twoich backupów, sama wykryje plik `.sha256`/`.sha256sum`/`.md5` obok pobranego obrazu albo pozwoli wkleić oczekiwaną sumę ze strony pobierania
 - **📀 Flashowanie wielu dysków naraz** — dodaj do 8 dysków docelowych przyciskami `+`/`-` i wgraj ten sam obraz na wszystkie równolegle, z osobnym paskiem postępu dla każdego dysku i podsumowaniem na koniec
+- **🌐 Wgrywanie na działającą płytkę przez sieć** (eksperymentalne) — zapis nowego obrazu systemu na kartę SD albo eMMC działającej płytki ARM (Armbian albo Debian, kabel sieciowy, SSH) bez wyjmowania karty. Program szuka płytek w sieci lokalnej, przed pytaniem pokazuje model, obecny system i kartę, po zapisie odczytuje kartę do kontroli i restartuje płytkę. Korzysta z dołączonego [netflash](https://github.com/cyryllo/banana-a20/tree/master/netflash)
 - **🔧 Szybkie formatowanie** — formatuj dysk (FAT32/exFAT/NTFS/ext4), ograniczone do dysków USB/SD tak jak przy flashowaniu
 - **🛡️ Ochrona dysków systemowych** — aplikacja automatycznie wykrywa i **ukrywa** dyski, na których zamontowany jest system (`/`, `/boot`, `/home` itd.), więc nie ma ryzyka przypadkowego nadpisania własnego systemu
 - **📋 Lista dysków** — pełny podgląd podłączonych urządzeń blokowych (`lsblk`)
@@ -93,7 +94,7 @@ bash install.sh
 ```
 
 Skrypt `install.sh`:
-1. Instaluje `python3-pyqt5`, `pv` i `sqlite3`
+1. Instaluje `python3-pyqt5`, `pv`, `sqlite3` i narzędzia do wgrywania przez sieć (`openssh-client`, `curl`, `xz-utils`)
 2. Instaluje PolicyKit (`pkexec`), potrzebny do uruchamiania flash/backup z prawami administratora
 3. Instaluje narzędzie `pisafe`, jeśli nie jest jeszcze obecne w systemie
 4. Tworzy skrót aplikacji w menu systemowym
@@ -122,6 +123,8 @@ pisafe-gui/
 ├── pisafe_gui.py       # Główna aplikacja PyQt5
 ├── translations.py     # Teksty i18n oraz zapis wybranego języka
 ├── db.py               # Baza SQLite dla zarządzania wersjami obrazów
+├── netboard.py         # Wgrywanie na płytkę przez sieć, uruchamia netflash
+├── netflash.sh         # Dołączona kopia netflash (aktualizacja: packaging/update-netflash.sh)
 ├── requirements.txt    # Zależności Pythona
 ├── install.sh          # Skrypt instalacyjny (dla użytkownika)
 ├── packaging/

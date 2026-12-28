@@ -169,9 +169,10 @@ build_gui() {
     local root="$BUILD_DIR/pisafe-gui"
     local share="$root/usr/share/pisafe-gui"
 
-    for f in pisafe_gui.py db.py translations.py; do
+    for f in pisafe_gui.py db.py netboard.py translations.py; do
         install -Dm644 "$REPO_DIR/$f" "$share/$f"
     done
+    install -Dm755 "$REPO_DIR/netflash.sh" "$share/netflash.sh"
     install -Dm644 "$REPO_DIR/VERSION" "$share/VERSION"
     install -Dm644 "$REPO_DIR/icon.png" "$share/icon.png"
     install -Dm644 "$REPO_DIR/icon.png" "$root/usr/share/icons/hicolor/256x256/apps/pisafe-gui.png"
@@ -217,8 +218,8 @@ Version: $ver
 Architecture: all
 Maintainer: $MAINTAINER
 Installed-Size: $(installed_size "$root")
-Depends: python3 (>= 3.7), python3-pyqt5, pisafe (>= 1.2.11), pv, coreutils, util-linux, pkexec | policykit-1, xdg-utils
-Recommends: sqlite3
+Depends: python3 (>= 3.7), python3-pyqt5, pisafe (>= 1.2.11), pv, coreutils, util-linux, pkexec | policykit-1, xdg-utils, openssh-client (>= 1:8.4), curl, xz-utils, iproute2, iputils-ping
+Recommends: sqlite3, zstd
 Section: utils
 Priority: optional
 Homepage: https://github.com/cyryllo/pisafe-gui
@@ -230,7 +231,9 @@ Description: graphical tool to flash and back up disk images (SD/USB)
  .
  Features: flashing to several disks at once, write verification and
  image checksum checks, versioned backups grouped into projects, quick
- formatting, and protection against overwriting the system disk.
+ formatting, and protection against overwriting the system disk. It can
+ also write an image to a running ARM board over the network
+ (experimental), without taking the card out of the board.
 EOF
     cat > "$root/DEBIAN/prerm" <<'EOF'
 #!/bin/sh

@@ -22,7 +22,7 @@ from PyQt5.QtWidgets import (
     QGroupBox, QSizePolicy, QInputDialog, QDialog, QDialogButtonBox,
     QListWidget, QListWidgetItem, QTableWidget, QTableWidgetItem,
     QAbstractItemView, QHeaderView, QCheckBox, QScrollArea, QToolButton,
-    QSpinBox, QGridLayout,
+    QSpinBox, QGridLayout, QRadioButton, QStackedWidget,
 )
 from PyQt5.QtCore import Qt, QThread, pyqtSignal, QTimer, QPointF, QRectF
 from PyQt5.QtGui import (
@@ -30,9 +30,10 @@ from PyQt5.QtGui import (
 )
 
 import db
+import netboard
 from translations import (
     LANGUAGES, DEFAULT_LANGUAGE, tr, set_language, get_language,
-    get_saved_language, save_language,
+    get_saved_language, save_language, get_setting, save_setting,
 )
 
 set_language(get_saved_language() or DEFAULT_LANGUAGE)
@@ -213,6 +214,7 @@ QPushButton#btn_stop {
     font-weight: bold;
 }
 QPushButton#btn_stop:hover { background-color: #eba0ac; }
+QPushButton#btn_stop:disabled { background-color: #313244; color: #6c7086; }
 QPushButton#btn_result_ok, QPushButton#btn_result_ok:disabled {
     background-color: #a6e3a1;
     color: #1e1e2e;
@@ -242,6 +244,17 @@ QLineEdit {
     border: 1px solid #45475a;
     border-radius: 6px;
     padding: 6px 10px;
+}
+QRadioButton::indicator {
+    width: 12px;
+    height: 12px;
+    border: 2px solid #6c7086;
+    border-radius: 8px;
+    background-color: #313244;
+}
+QRadioButton::indicator:checked {
+    border-color: #cba6f7;
+    background-color: #cba6f7;
 }
 QTextEdit {
     background-color: #11111b;
@@ -287,6 +300,7 @@ class WorkerThread(QThread):
         super().__init__(parent)
         self.cmd = cmd
         self.proc = None
+        self.popen_options = {}
 
     def _handle_chunk(self, text):
         if not text:
@@ -308,7 +322,9 @@ class WorkerThread(QThread):
         try:
             master_fd, slave_fd = pty.openpty()
             self.proc = subprocess.Popen(
-                self.cmd, stdout=slave_fd, stderr=slave_fd, close_fds=True
+                self.cmd, stdout=slave_fd, stderr=slave_fd, close_fds=True,
+                stdin=subprocess.DEVNULL if self.popen_options else None,
+                **self.popen_options
             )
             os.close(slave_fd)
             slave_fd = -1
@@ -347,6 +363,28 @@ class WorkerThread(QThread):
     def stop(self):
         if self.proc:
             self.proc.terminate()
+
+
+class BoardWorker(WorkerThread):
+    """Runs netflash: its "@netflash" lines become events, the rest is logged."""
+    event = pyqtSignal(dict)
+
+    def __init__(self, cmd, password, parent=None):
+        super().__init__(cmd, parent)
+        self.env = netboard.environment(password)
+        # Own session, so that Stop reaches ssh and python too.
+        self.popen_options = {"env": self.env, "start_new_session": True}
+
+    def _handle_chunk(self, text):
+        data = netboard.parse_line(text)
+        if data is not None:
+            self.event.emit(data)
+        elif text.strip():
+            self.output.emit(text + "\n")
+
+    def stop(self):
+        if self.proc:
+            netboard.stop_group(self.proc)
 
 
 class VersionNameDialog(QDialog):
@@ -456,6 +494,12 @@ class PiSafeGUI(QMainWindow):
         self._last_output_lines = []
         self.target_rows = []
         self.multi_jobs = []
+        self._board_scan = None
+        self._board_info = {}
+        self._board_task = None       # None, "info" or "flash"
+        self._board_flash_after_info = False
+        self._board_can_stop = True
+        self._board_write_started = False
         self._build_ui()
         self.refresh_disks()
         self.refresh_projects()
@@ -552,6 +596,17 @@ class PiSafeGUI(QMainWindow):
         gl.addLayout(row)
         lay.addWidget(grp)
 
+        target_row = QHBoxLayout()
+        self.radio_disk = QRadioButton(tr("target_is_disk"))
+        self.radio_board = QRadioButton(tr("target_is_board"))
+        self.radio_disk.setChecked(True)
+        self.radio_board.toggled.connect(self._on_target_kind_changed)
+        target_row.addWidget(QLabel(tr("label_target_kind")))
+        target_row.addWidget(self.radio_disk)
+        target_row.addWidget(self.radio_board)
+        target_row.addStretch()
+        lay.addLayout(target_row)
+
         grp2 = QGroupBox(tr("grp_flash_target"))
         gl2 = QVBoxLayout(grp2)
 
@@ -581,7 +636,10 @@ class PiSafeGUI(QMainWindow):
         gl2.addWidget(lbl_warn)
         self.verify_checkbox = QCheckBox(tr("verify_checkbox_label"))
         gl2.addWidget(self.verify_checkbox)
-        lay.addWidget(grp2)
+        self.target_stack = QStackedWidget()
+        self.target_stack.addWidget(grp2)
+        self.target_stack.addWidget(self._board_group())
+        lay.addWidget(self.target_stack)
 
         self._add_target_row()
 
@@ -610,6 +668,56 @@ class PiSafeGUI(QMainWindow):
         self.btn_flash.clicked.connect(self.do_flash)
         lay.addWidget(self.btn_flash, 0, Qt.AlignRight)
         return w
+
+    def _board_group(self):
+        grp = QGroupBox(tr("grp_board"))
+        gl = QGridLayout(grp)
+        self.board_address = QComboBox()
+        self.board_address.setEditable(True)
+        self.board_address.setInsertPolicy(QComboBox.NoInsert)
+        self.board_address.lineEdit().setPlaceholderText(tr("board_address_placeholder"))
+        self.board_address.setEditText(get_setting("board_address", ""))
+        self.btn_find_boards = QPushButton(tr("btn_find_boards"))
+        self.btn_find_boards.clicked.connect(self.find_boards)
+        self.board_user = QLineEdit(get_setting("board_user", "root"))
+        self.board_password = QLineEdit()
+        self.board_password.setEchoMode(QLineEdit.Password)
+        self.board_password.setPlaceholderText(tr("board_password_placeholder"))
+        self.board_key = QLineEdit(get_setting("board_key", ""))
+        self.board_key.setPlaceholderText(tr("board_key_placeholder"))
+        btn_key = QPushButton(tr("btn_browse"))
+        btn_key.clicked.connect(self.browse_board_key)
+        self.btn_check_board = QPushButton(tr("btn_check_board"))
+        self.btn_check_board.clicked.connect(self.check_board)
+
+        gl.addWidget(QLabel(tr("label_board_address")), 0, 0)
+        gl.addWidget(self.board_address, 0, 1, 1, 3)
+        gl.addWidget(self.btn_find_boards, 0, 4)
+        gl.addWidget(QLabel(tr("label_board_user")), 1, 0)
+        gl.addWidget(self.board_user, 1, 1)
+        gl.addWidget(QLabel(tr("label_board_password")), 1, 2)
+        gl.addWidget(self.board_password, 1, 3)
+        gl.addWidget(self.btn_check_board, 1, 4)
+        gl.addWidget(QLabel(tr("label_board_key")), 2, 0)
+        gl.addWidget(self.board_key, 2, 1, 1, 3)
+        gl.addWidget(btn_key, 2, 4)
+        self.lbl_board = QLabel(tr("board_hint"))
+        self.lbl_board.setWordWrap(True)
+        # Room for the longest text (board, system, card, Wi-Fi note), so the
+        # layout doesn't cut it off when the hint is replaced.
+        self.lbl_board.setMinimumHeight(self.lbl_board.fontMetrics().lineSpacing() * 5)
+        self.lbl_board.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        gl.addWidget(self.lbl_board, 3, 0, 1, 5)
+        warn = QLabel(tr("board_warning"))
+        warn.setWordWrap(True)
+        warn.setStyleSheet("color: #f38ba8; font-weight: bold;")
+        gl.addWidget(warn, 4, 0, 1, 5)
+        gl.setColumnStretch(1, 1)
+        gl.setColumnStretch(3, 1)
+        for w in (self.board_user, self.board_key, self.board_password):
+            w.textChanged.connect(self._forget_board)
+        self.board_address.editTextChanged.connect(self._forget_board)
+        return grp
 
     def _tab_backup(self):
         w = QWidget()
@@ -1222,6 +1330,9 @@ class PiSafeGUI(QMainWindow):
         if self._is_busy():
             QMessageBox.warning(self, tr("busy_title"), tr("busy_text"))
             return
+        if self.radio_board.isChecked():
+            self.flash_board(img)
+            return
 
         devices, seen, dupes = [], set(), False
         for entry in self.target_rows:
@@ -1264,6 +1375,171 @@ class PiSafeGUI(QMainWindow):
         if self.verify_checkbox.isChecked():
             self.log_line(tr("verify_unsupported_multi"), "#f9e2af")
         self._start_multi_flash(img, devices)
+
+    # --- a running board in the network ------------------------------------
+
+    def _on_target_kind_changed(self, board):
+        self.target_stack.setCurrentIndex(1 if board else 0)
+        self.btn_flash.setText(tr("btn_flash_board") if board else tr("btn_flash"))
+
+    def _forget_board(self, *_):
+        # Any change of the address or login makes the last check worthless.
+        if self._board_info and self._board_task is None:
+            self._board_info = {}
+            self.lbl_board.setText(tr("board_hint"))
+
+    def _board_host(self):
+        # Entries found by the scan look like "192.168.0.5  (name)".
+        words = self.board_address.currentText().split()
+        return words[0] if words else ""
+
+    def browse_board_key(self):
+        path = self._pick_open_file(tr("label_board_key"), os.path.expanduser("~/.ssh"), "")
+        if path:
+            self.board_key.setText(path)
+
+    def find_boards(self):
+        if self._board_scan and self._board_scan.isRunning():
+            return
+        self.btn_find_boards.setEnabled(False)
+        self.log_line(tr("board_scan_running") + "\n", "#89b4fa")
+        self._board_scan = netboard.ScanThread(self)
+        self._board_scan.done.connect(self._on_boards_found)
+        self._board_scan.start()
+
+    def _on_boards_found(self, found):
+        self.btn_find_boards.setEnabled(True)
+        self.log_line(tr("board_scan_done", n=len(found)) + "\n", "#89b4fa")
+        if self._board_task is not None or not found:
+            return
+        current = self.board_address.currentText()
+        self.board_address.clear()
+        for ip, name, _banner in found:
+            self.board_address.addItem(f"{ip}  ({name})" if name else ip)
+        if current.strip():
+            self.board_address.setEditText(current)
+        self.board_address.showPopup()
+
+    def _run_board(self, task, image=None):
+        host = self._board_host()
+        user = self.board_user.text().strip()
+        # "-" first would be read as an option by ssh.
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.:_-]*", host) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9._-]*", user):
+            QMessageBox.warning(self, tr("error_title"), tr("error_board_address"))
+            return
+        missing = netboard.missing_tools()
+        if missing:
+            QMessageBox.warning(self, tr("error_title"), tr("error_missing_tools", tools=", ".join(missing)))
+            return
+        if self._is_busy():
+            QMessageBox.warning(self, tr("busy_title"), tr("busy_text"))
+            return
+        for name, value in (("board_address", host), ("board_user", user), ("board_key", self.board_key.text().strip())):
+            save_setting(name, value)
+        self._board_task = task
+        self._board_can_stop = True
+        self._board_write_started = False
+        if task == "info":
+            self._board_info = {}
+        worker = BoardWorker(
+            netboard.command(host, user, os.path.expanduser(self.board_key.text().strip()), image),
+            self.board_password.text(),
+        )
+        worker.event.connect(self._on_board_event)
+        self._run_worker(worker)
+
+    def check_board(self):
+        self._board_flash_after_info = False
+        self._run_board("info")
+
+    def flash_board(self, img):
+        if not img.lower().endswith(netboard.IMAGE_EXTENSIONS):
+            QMessageBox.warning(self, tr("error_title"), tr("error_board_image"))
+            return
+        if not self._board_info.get("model"):
+            # First show which board it is, the question comes after that.
+            self._board_flash_after_info = True
+            self._run_board("info")
+            return
+        if self._board_info.get("network") == "wifi":
+            QMessageBox.warning(self, tr("error_title"), tr("board_wifi"))
+            return
+        text = tr("confirm_board_text", img=os.path.basename(img), board=self._describe_board())
+        name = self._board_info.get("board", "").lower()
+        if name and f"_{name}_" not in os.path.basename(img).lower():
+            text = tr("board_other") + "\n\n" + text
+        ret = QMessageBox.warning(
+            self, tr("confirm_flash_title"), text, QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+        )
+        if ret == QMessageBox.Yes:
+            self._run_board("flash", img)
+
+    def _describe_board(self):
+        i = self._board_info
+        size = _format_size(int(i["size"])) if i.get("size", "").isdigit() else "?"
+        return tr(
+            "board_description", host=self._board_host(), model=i.get("model") or "?",
+            system=i.get("system") or "?", device=i.get("device", "?"), size=size,
+        )
+
+    def _on_board_event(self, data):
+        if "stage" not in data:
+            if data.get("warning") == "other-board":
+                self.log_line(tr("board_other") + "\n", "#f9e2af")
+            elif "warning" not in data and self._board_task == "info":
+                self._board_info.update(data)
+            return
+        stage = data["stage"]
+        # From the first byte written, stopping would leave a broken card.
+        self._board_can_stop = data.get("stop") != "no"
+        self._board_write_started |= not self._board_can_stop
+        self.btn_stop.setEnabled(self._board_can_stop and stage != "done")
+        if stage == "send" and data.get("percent", "").isdigit():
+            self.progress.setRange(0, 100)
+            self.progress.setValue(int(data["percent"]))
+            if "sent" in data:
+                return
+        else:
+            self.progress.setRange(0, 0)
+        if stage != "done":
+            self.log_line("➡️ " + tr("board_stage_" + stage) + "\n", "#89b4fa")
+
+    def _on_board_finished(self, ok, msg):
+        task, self._board_task = self._board_task, None
+        self._board_can_stop = True
+        if task == "flash":
+            self._board_info = {}
+            self.lbl_board.setText(tr("board_hint"))
+            if ok:
+                text = tr("board_flash_ok")
+            else:
+                text = tr("board_flash_failed") if self._board_write_started else tr("board_not_written")
+            self._finish_ui(ok, text)
+            return
+        if not ok or not self._board_info.get("model"):
+            self._board_info = {}
+            self._board_flash_after_info = False
+            self._finish_ui(False, tr("board_check_failed"))
+            return
+        text = self._describe_board()
+        if self._board_info.get("network") == "wifi":
+            text += "\n" + tr("board_wifi")
+        self.lbl_board.setText(text)
+        self._finish_ui(True, tr("board_check_ok"))
+        if self._board_flash_after_info:
+            self._board_flash_after_info = False
+            # Same as in _chain_run: let the previous worker really end.
+            self.worker.wait(3000)
+            self.do_flash()
+
+    def closeEvent(self, event):
+        if self._is_busy() and self._board_task == "flash" and not self._board_can_stop:
+            QMessageBox.warning(self, tr("busy_title"), tr("board_no_close"))
+            event.ignore()
+            return
+        if self._board_scan:
+            self._board_scan.wait(5000)
+        event.accept()
 
     def _clear_multi_progress_rows(self):
         while self.multi_progress_layout.count():
@@ -1410,6 +1686,9 @@ class PiSafeGUI(QMainWindow):
         if self._is_busy():
             QMessageBox.warning(self, tr("busy_title"), tr("busy_text"))
             return
+        self._run_worker(WorkerThread(cmd))
+
+    def _run_worker(self, worker):
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
         self._finalizing = False
@@ -1422,7 +1701,8 @@ class PiSafeGUI(QMainWindow):
         self.btn_check_image.setEnabled(False)
         self.btn_erase.setEnabled(False)
         self._last_output_lines = []
-        self.worker = WorkerThread(cmd)
+        self.btn_check_board.setEnabled(False)
+        self.worker = worker
         self.worker.output.connect(self.log_line)
         self.worker.output.connect(self._last_output_lines.append)
         self.worker.progress.connect(self.on_progress)
@@ -1438,6 +1718,8 @@ class PiSafeGUI(QMainWindow):
         self._run(cmd)
 
     def stop_task(self):
+        if self._board_task and not self._board_can_stop:
+            return
         if self.worker:
             self.worker.stop()
             self.log_line(tr("task_stopped"))
@@ -1459,6 +1741,10 @@ class PiSafeGUI(QMainWindow):
             self.progress.setValue(value)
 
     def on_finished(self, ok, msg):
+        if self._board_task is not None:
+            self._on_board_finished(ok, msg)
+            return
+
         if self._hashing_image_id is not None:
             image_id = self._hashing_image_id
             self._hashing_image_id = None
@@ -1529,6 +1815,7 @@ class PiSafeGUI(QMainWindow):
         self._finish_ui(ok, msg)
 
     def _finish_ui(self, ok, msg):
+        self.btn_check_board.setEnabled(True)
         self.btn_stop.setEnabled(False)
         self.btn_flash.setEnabled(True)
         self.btn_backup.setEnabled(True)

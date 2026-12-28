@@ -28,7 +28,7 @@ fi
 
 echo "==> Instalacja zależności systemowych..."
 sudo apt-get update -q
-sudo apt-get install -y python3-pyqt5 pv sqlite3
+sudo apt-get install -y python3-pyqt5 pv sqlite3 openssh-client curl xz-utils iproute2 iputils-ping
 
 echo "==> Instalacja PolicyKit (pkexec)..."
 if ! sudo apt-get install -y polkitd pkexec; then
@@ -46,7 +46,7 @@ else
 fi
 
 mkdir -p "$INSTALL_DIR"
-cp "$SCRIPT_DIR/pisafe_gui.py" "$SCRIPT_DIR/translations.py" "$SCRIPT_DIR/db.py" "$SCRIPT_DIR/VERSION" "$SCRIPT_DIR/icon.png" "$INSTALL_DIR/"
+cp "$SCRIPT_DIR/pisafe_gui.py" "$SCRIPT_DIR/translations.py" "$SCRIPT_DIR/db.py" "$SCRIPT_DIR/netboard.py" "$SCRIPT_DIR/netflash.sh" "$SCRIPT_DIR/VERSION" "$SCRIPT_DIR/icon.png" "$INSTALL_DIR/"
 mkdir -p "$HOME/.local/share/applications"
 cat > "$HOME/.local/share/applications/pisafe-gui.desktop" << DESKTOP
 [Desktop Entry]

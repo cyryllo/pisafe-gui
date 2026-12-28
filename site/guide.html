@@ -36,6 +36,7 @@
           <li><a href="#check">Checking an image</a></li>
           <li><a href="#verify">Verifying the write</a></li>
           <li><a href="#multi">Several disks at once</a></li>
+          <li><a href="#board">Running board over the network</a></li>
         </ol>
       </li>
       <li><a href="#backup">5. Backing up a drive</a></li>
@@ -140,6 +141,15 @@ sudo rm -f /usr/local/bin/pisafe /usr/local/bin/pishrink.sh</code></pre>
 
       <h3 id="multi">Flashing several disks at once</h3>
       <p>Click <span class="ui">+ Add disk</span> to add another target (up to 8), and <span class="ui">-</span> to remove one. Each drive must be different. After you confirm, all drives are written in parallel. A <span class="ui">Flashing progress</span> panel shows a bar and a ✅/❌ for each one, and the log ends with a summary of how many succeeded. <span class="ui">■ Stop all</span> stops every write.</p>
+      <h3 id="board">Flashing a running board over the network</h3>
+      <p>Experimental. Choose <b>Board in the network</b> to write an image to the SD card (or eMMC) of a running ARM board without taking the card out.</p>
+      <ul>
+        <li>The board needs Armbian or another Debian-based system started from the card, SSH and a <b>network cable</b> (Wi-Fi would break during the write). 32-bit (armv7) and 64-bit boards are supported, Raspberry Pi 1 and Zero are not.</li>
+        <li><b>Find</b> lists the computers with SSH in your network. Enter the user (<code>root</code> or an account with <code>sudo</code>) and the password or an SSH key. The password is not saved.</li>
+        <li><b>Check board</b> shows the model, the current system and the card. Nothing is changed yet.</li>
+        <li><b>Flash image to the board</b> asks for confirmation, writes the image, reads the card back and restarts the board. Accepted files: <code>.img</code>, <code>.img.xz</code>, <code>.img.zst</code>, <code>.img.gz</code>.</li>
+        <li><b>Stop</b> is disabled during the write: an interrupted write leaves a card that has to be written in a card reader. Do not switch the board off.</li>
+      </ul>
     </section>
 
     <section id="backup">
